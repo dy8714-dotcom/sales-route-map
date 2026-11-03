@@ -72,8 +72,8 @@
         .pt-row1,.pt-row2{display:flex;align-items:center;gap:4px;width:100%}
         .pt-row2{padding-left:22px}
         .pt-row1 .input-label{width:44px;font-size:.78em;line-height:1.3}
-        .pt-btns{display:flex;gap:4px;flex-wrap:wrap;padding-left:22px}
-        .mini-btn{height:32px;min-width:36px;padding:0 10px;font-size:.8em;font-weight:bold;display:inline-flex;align-items:center;justify-content:center;gap:3px;border-radius:6px;white-space:nowrap}
+        .pt-btns{display:flex;gap:3px;flex-wrap:nowrap;align-items:center}
+        .mini-btn{height:34px;min-width:0;flex:1 1 auto;padding:0 3px;font-size:.74em;font-weight:bold;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;white-space:nowrap}
         .mb-voice{background:#9b59b6;color:#fff}
         .mb-copy{background:#3498db;color:#fff}
         .mb-clear{background:#e74c3c;color:#fff}
@@ -81,21 +81,37 @@
         .mb-gps{background:#e67e22;color:#fff}
         .mb-del{background:#95a5a6;color:#fff}
         .mb-save{background:#27ae60;color:#fff}
-        .mini-btn.voice-btn{border-radius:6px;min-width:36px;min-height:32px;height:32px;padding:0 10px}
+        .mb-list{background:#16a085;color:#fff}
+        .mini-btn.voice-btn{flex:0 0 34px;min-width:34px;min-height:0;height:34px;padding:0;border-radius:6px}
         .purpose-sel{flex:0 0 50px;width:50px;min-width:0;height:46px;padding:0 0 0 3px;font-size:.82em;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5'><path d='M0 0l4 5 4-5z' fill='%23888'/></svg>") no-repeat right 3px center;border:1px solid #ccc;border-radius:6px}
         .fac-input{flex:1;padding:8px;font-size:.85em;height:38px;background:#f8f9fa}
-        .fac-sug{display:none;margin-left:22px;border:1px solid #bbb;border-radius:8px;background:#fff;max-height:240px;overflow-y:auto}
+        .fac-sug{display:none;margin-left:0;border:1px solid #bbb;border-radius:8px;background:#fff;max-height:240px;overflow-y:auto}
         .fac-sug.open{display:block}
         .fac-sug-item{padding:8px 10px;font-size:.88em;border-bottom:1px solid #eee;cursor:pointer}
         .fac-sug-item:last-child{border-bottom:none}
         .fac-sug-item:hover{background:#f0f7ff}
         .fac-sug-item small{display:block;color:#7f8c8d;font-size:.82em;margin-top:2px}
         .fac-sug-empty{padding:8px 10px;font-size:.82em;color:#999}
-        .src-menu{display:none;margin-left:22px;border:1px solid #bbb;border-radius:8px;background:#fff;overflow:hidden}
+        .src-menu{display:none;margin-left:0;border:1px solid #bbb;border-radius:8px;background:#fff;overflow:hidden}
         .src-menu.open{display:block}
         .src-menu div{padding:10px 12px;font-size:.88em;border-bottom:1px solid #eee;cursor:pointer}
         .src-menu div:last-child{border-bottom:none}
         .src-menu div:hover{background:#fff8e1}
+        .fac-panel{display:none;border:1px solid #16a085;border-radius:8px;background:#fff;padding:8px}
+        .fac-panel.open{display:block}
+        .fp-head{display:flex;gap:4px}
+        .fp-head .fp-q{flex:1;height:36px;padding:0 8px;font-size:.88em}
+        .fp-mode{background:#34495e;color:#fff;font-weight:bold;font-size:.78em;height:36px;padding:0 10px;white-space:nowrap}
+        .fp-title{font-size:.72em;color:#7f8c8d;margin:6px 0 4px}
+        .fp-list{max-height:260px;overflow-y:auto}
+        .fp-item{display:flex;align-items:center;gap:6px;padding:8px 6px;border-bottom:1px solid #eee;cursor:pointer}
+        .fp-item:last-child{border-bottom:none}
+        .fp-item:hover{background:#f0fbf8}
+        .fp-item .fp-txt{flex:1;min-width:0}
+        .fp-item .fp-name{font-weight:bold;font-size:.88em}
+        .fp-item .fp-addr{font-size:.76em;color:#7f8c8d;word-break:break-all}
+        .fp-del{background:none;color:#999;font-size:1.1em;padding:2px 8px}
+        .fp-empty{padding:10px;font-size:.82em;color:#999;text-align:center}
         #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#2c3e50;color:#fff;padding:10px 16px;border-radius:8px;font-size:.88em;z-index:10000;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center}
         #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -213,7 +229,7 @@
     </style>
 </head>
 <body>
-<header>営業ルートナビ（v4.1）</header>
+<header>営業ルートナビ（v4.2）</header>
 <!-- 認証バー -->
 <div class="auth-bar" id="auth-bar">
     <div id="auth-logged-out"><button class="auth-login-btn" onclick="firebaseLogin()">🔑 Googleでログイン（データ同期）</button></div>
@@ -249,11 +265,10 @@
 
     <button class="hist-toggle-btn" onclick="togglePanel('hist')">📋 履歴・登録住所・ルート記録 <span id="hist-arrow">▼</span></button>
     <div id="hist-panel" class="hist-panel">
-        <div class="tab-bar"><button class="tab-btn active" onclick="switchTab('search-hist',this,'hist')">🔍履歴</button><button class="tab-btn" onclick="switchTab('fav-addr',this,'hist')">⭐登録</button><button class="tab-btn" onclick="switchTab('route-hist',this,'hist')">🗺️ルート</button><button class="tab-btn" onclick="switchTab('fac-saved',this,'hist')">🏢保存した施設</button></div>
+        <div class="tab-bar"><button class="tab-btn active" onclick="switchTab('search-hist',this,'hist')">🔍履歴</button><button class="tab-btn" onclick="switchTab('fav-addr',this,'hist')">⭐登録</button><button class="tab-btn" onclick="switchTab('route-hist',this,'hist')">🗺️ルート</button></div>
         <div id="tab-search-hist" class="tab-content active"><div id="search-hist-list"></div></div>
         <div id="tab-fav-addr" class="tab-content"><div class="fav-add-row"><input type="text" id="fav-input" placeholder="登録する住所"><button class="fav-add-btn" onclick="addFav()">＋登録</button></div><div id="fav-list"></div></div>
         <div id="tab-route-hist" class="tab-content"><div id="route-hist-list"></div></div>
-        <div id="tab-fac-saved" class="tab-content"><div id="fac-saved-list"></div></div>
     </div>
 
     <!-- ★ 全地点を並べ替え可能なエリア -->
@@ -299,7 +314,7 @@
 <script>
 // Firebase初期化
 let auth=null,db=null,currentUser=null,origSetItem=localStorage.setItem.bind(localStorage),origGetItem=localStorage.getItem.bind(localStorage),origRemoveItem=localStorage.removeItem.bind(localStorage);
-const SYNC_KEYS=['sales_route_v10','search_history_v1','fav_addresses_v1','route_history_v1','purpose_list_v1','saved_facilities_v1'];
+const SYNC_KEYS=['sales_route_v10','search_history_v1','fav_addresses_v1','route_history_v1','purpose_list_v1','saved_facilities_v1','fac_history_v1'];
 
 try{
     if(typeof firebase!=='undefined'){
@@ -395,7 +410,7 @@ async function syncBidirectional(){
                 try{
                     const localObj=JSON.parse(localVal);
                     const remoteObj=JSON.parse(remoteVal);
-                    if(key==='saved_facilities_v1'){
+                    if(key==='saved_facilities_v1'||key==='fac_history_v1'){
                         // 保存した施設 → 両端末の追加分を結合し、削除は削除記録で反映
                         const mergedStr=JSON.stringify(mergeFacObj(localObj,remoteObj));
                         origSetItem(key,mergedStr);
@@ -526,6 +541,7 @@ let map,dirSvc,dirRen,infoWin,geocoder,markers=[],overlays=[],routePolylines=[],
 const SK={data:'sales_route_v10',hist:'search_history_v1',fav:'fav_addresses_v1',rhist:'route_history_v1'};
 const PURPOSE_KEY='purpose_list_v1';
 const FAC_KEY='saved_facilities_v1';
+const FAC_HIST_KEY='fac_history_v1';
 const DEFAULT_PURPOSES=['開栓','閉栓','導管','他'];
 // マーカー色パレット（経由地用）
 const WP_COLORS=['#e74c3c','#9b59b6','#e67e22','#1abc9c','#f39c12','#2ecc71','#d35400','#8e44ad'];
@@ -555,7 +571,7 @@ function copyField(btn,kind){
     copyText(t).then(()=>{
         showToast('コピーしました');
         if(!btn.dataset.orig)btn.dataset.orig=btn.innerHTML;
-        btn.innerHTML='✅ コピー済';
+        btn.innerHTML='✅済';
         setTimeout(()=>{btn.innerHTML=btn.dataset.orig;},1200);
     });
 }
@@ -737,8 +753,8 @@ function addrMatch(x,y){
     return !/[0-9]/.test(l.charAt(l.length-s.length-1));
 }
 function facKey(n,a){return String(n||'').trim()+'|'+String(a||'').trim();}
-function getFacObj(){try{const o=JSON.parse(localStorage.getItem(FAC_KEY)||'null');if(o&&Array.isArray(o.items))return{items:o.items,dels:o.dels||{}};}catch(e){}return{items:[],dels:{}};}
-function putFacObj(o){localStorage.setItem(FAC_KEY,JSON.stringify(o));}
+function getFacObj(key){try{const o=JSON.parse(localStorage.getItem(key||FAC_KEY)||'null');if(o&&Array.isArray(o.items))return{items:o.items,dels:o.dels||{}};}catch(e){}return{items:[],dels:{}};}
+function putFacObj(o,key){localStorage.setItem(key||FAC_KEY,JSON.stringify(o));}
 function saveFacility(btn){
     const row=btn.closest('.sort-item');if(!row)return;
     const n=row.querySelector('.fac-input').value.trim(),a=row.querySelector('.point-input').value.trim();
@@ -749,7 +765,7 @@ function saveFacility(btn){
     o.items.unshift({n:n,a:a,t:Date.now()});
     delete o.dels[k];
     if(o.items.length>1000)o.items=o.items.slice(0,1000);
-    putFacObj(o);renderSavedFacs();
+    putFacObj(o);recordFacHistory(n,a);renderSavedFacs();
     showToast('保存しました（'+o.items.length+'件）');
 }
 function deleteSavedFac(n,a){
@@ -760,6 +776,7 @@ function deleteSavedFac(n,a){
     putFacObj(o);renderSavedFacs();
 }
 function renderSavedFacs(){
+    refreshFacPanels();
     const box=document.getElementById('fac-saved-list');if(!box)return;
     const items=getFacObj().items.slice().sort((a,b)=>(b.t||0)-(a.t||0));
     box.innerHTML='';
@@ -777,6 +794,87 @@ function renderSavedFacs(){
         d.appendChild(ic);d.appendChild(tx);d.appendChild(del);box.appendChild(d);
     });
 }
+// --- 履歴（使った施設名：選択・保存・ルート表示のとき記録。新しい順） ---
+function recordFacHistory(n,a){
+    n=String(n||'').trim();a=String(a||'').trim();if(!n)return;
+    const o=getFacObj(FAC_HIST_KEY),k=facKey(n,a);
+    o.items=o.items.filter(it=>facKey(it.n,it.a)!==k);
+    o.items.unshift({n:n,a:a,t:Date.now()});
+    delete o.dels[k];
+    o.items.sort((x,y)=>(y.t||0)-(x.t||0));
+    if(o.items.length>200)o.items=o.items.slice(0,200);
+    putFacObj(o,FAC_HIST_KEY);
+}
+function deleteHistItem(n,a){
+    const o=getFacObj(FAC_HIST_KEY),k=facKey(n,a);
+    o.items=o.items.filter(it=>facKey(it.n,it.a)!==k);
+    o.dels[k]=Date.now();
+    putFacObj(o,FAC_HIST_KEY);
+    refreshFacPanels();
+}
+// 過去のルート記録に残っている施設名（新しい順）。履歴の末尾に補う
+function derivedHist(){
+    const out=[];
+    getRouteHist().forEach(r=>{
+        const addrs=[r.start,...(r.waypoints||[]),r.end],facs=r.facs||[];
+        facs.forEach((f,i)=>{if(f&&String(f).trim())out.push({n:String(f).trim(),a:String(addrs[i]||'').trim(),t:0,derived:true});});
+    });
+    return out;
+}
+function histList(){
+    const own=getFacObj(FAC_HIST_KEY).items.slice().sort((a,b)=>(b.t||0)-(a.t||0));
+    const seen=new Set(own.map(it=>facKey(it.n,it.a)));
+    const extra=derivedHist().filter(it=>{const k=facKey(it.n,it.a);if(seen.has(k))return false;seen.add(k);return true;});
+    return own.concat(extra);
+}
+// --- 保存一覧パネル（各地点の「保存一覧」ボタン） ---
+function toggleFacPanel(btn){
+    const row=btn.closest('.sort-item');if(!row)return;
+    const p=row.querySelector('.fac-panel'),was=p.classList.contains('open');
+    document.querySelectorAll('.fac-panel.open').forEach(x=>x.classList.remove('open'));
+    document.querySelectorAll('.src-menu.open').forEach(x=>x.classList.remove('open'));
+    if(was)return;
+    p.dataset.mode='saved';p.querySelector('.fp-q').value='';
+    p.classList.add('open');renderFacPanel(p);
+}
+function toggleFacMode(btn){
+    const p=btn.closest('.fac-panel');
+    p.dataset.mode=p.dataset.mode==='hist'?'saved':'hist';
+    renderFacPanel(p);
+}
+function renderFacPanel(p){
+    if(!p.classList.contains('fac-panel'))p=p.closest('.fac-panel');
+    if(!p)return;
+    const hist=p.dataset.mode==='hist',row=p.closest('.sort-item');
+    p.querySelector('.fp-mode').textContent=hist?'保存順':'履歴';
+    p.querySelector('.fp-title').textContent=hist?'🕐 履歴（最近使った順）':'🏢 保存した施設（保存した順）';
+    const q=nrmN(p.querySelector('.fp-q').value);
+    let list=hist?histList():getFacObj().items.slice().sort((a,b)=>(b.t||0)-(a.t||0));
+    const total=list.length;
+    if(q)list=list.filter(it=>nrmN(it.n).includes(q));
+    const box=p.querySelector('.fp-list');box.innerHTML='';
+    if(!list.length){
+        const e=document.createElement('div');e.className='fp-empty';
+        e.textContent=total?'該当なし':(hist?'履歴はありません':'保存した施設はありません（施設名欄の「保存」で登録できます）');
+        box.appendChild(e);return;
+    }
+    list.slice(0,60).forEach(it=>{
+        const d=document.createElement('div');d.className='fp-item';
+        const tx=document.createElement('div');tx.className='fp-txt';
+        const nm=document.createElement('div');nm.className='fp-name';nm.textContent=it.n;
+        const ad=document.createElement('div');ad.className='fp-addr';ad.textContent=it.a||'';
+        tx.appendChild(nm);tx.appendChild(ad);d.appendChild(tx);
+        d.onclick=()=>{pickFac(row,it);p.classList.remove('open');};
+        if(!hist||!it.derived){
+            const x=document.createElement('button');x.className='fp-del';x.textContent='×';x.title='削除';
+            x.onclick=e=>{e.stopPropagation();if(hist)deleteHistItem(it.n,it.a);else deleteSavedFac(it.n,it.a);};
+            d.appendChild(x);
+        }
+        box.appendChild(d);
+    });
+}
+function refreshFacPanels(){document.querySelectorAll('.fac-panel.open').forEach(renderFacPanel);}
+
 function findSavedByAddr(addr){
     const na=nrmA(addr);if(na.length<4)return null;
     const items=getFacObj().items.slice().sort((x,y)=>(y.t||0)-(x.t||0));
@@ -810,6 +908,7 @@ function pickFac(row,it){
     ta.value=it.a||'';ta.dataset.looked=(it.a||'').trim();
     autoResize(ta);
     if(box){box.classList.remove('open');box.innerHTML='';}
+    recordFacHistory(it.n,it.a);
     saveData();flash(ta);flash(fac);
 }
 
@@ -836,7 +935,7 @@ function createPointRow(id,label,value,isFixed,ex){
     const color=isStart?'#e74c3c':isEnd?'#27ae60':WP_COLORS[parseInt(id.split('-')[1])%WP_COLORS.length];
     div.style.borderLeft=`4px solid ${color}`;
     const gpsBtn=isStart?'<button id="gps-btn" class="mini-btn mb-gps" onclick="getGPS()">GPS</button>':'';
-    const deleteBtn=isWP?'<button class="mini-btn mb-del" data-action="delete" onclick="removePoint(this)" title="この地点を削除">🗑 削除</button>':'';
+    const deleteBtn=isWP?'<button class="mini-btn mb-del" data-action="delete" onclick="removePoint(this)" title="この地点を削除">削除</button>':'';
     div.innerHTML=`
         <div class="pt-row1">
             <span class="drag-handle" title="ドラッグで順番入替">⇅</span>
@@ -846,9 +945,9 @@ function createPointRow(id,label,value,isFixed,ex){
         </div>
         <div class="pt-btns pt-btns1">
             <button class="mini-btn mb-voice voice-btn" onclick="startVoiceFor(this.closest('.sort-item').querySelector('.point-input'),this)" title="住所を音声入力">🎤</button>
-            <button class="mini-btn mb-copy" onclick="copyField(this,'addr')" title="住所をコピー">📋 コピー</button>
-            <button class="mini-btn mb-clear" onclick="clearPointVal(this)" title="住所をクリア">× クリア</button>
-            <button class="mini-btn mb-search" onclick="toggleMenu(this,'addr')" title="地図で検索">🔍 検索</button>
+            <button class="mini-btn mb-copy" onclick="copyField(this,'addr')" title="住所をコピー">コピー</button>
+            <button class="mini-btn mb-clear" onclick="clearPointVal(this)" title="住所をクリア">クリア</button>
+            <button class="mini-btn mb-search" onclick="toggleMenu(this,'addr')" title="地図で検索">検索</button>
             ${gpsBtn}
             ${deleteBtn}
         </div>
@@ -858,10 +957,16 @@ function createPointRow(id,label,value,isFixed,ex){
         <div class="fac-sug" onmousedown="event.preventDefault()"></div>
         <div class="pt-btns pt-btns2">
             <button class="mini-btn mb-voice voice-btn" onclick="startVoiceFor(this.closest('.sort-item').querySelector('.fac-input'),this)" title="施設名を音声入力">🎤</button>
-            <button class="mini-btn mb-copy" onclick="copyField(this,'fac')" title="施設名をコピー">📋 コピー</button>
-            <button class="mini-btn mb-clear" onclick="clearFac(this)" title="施設名をクリア">× クリア</button>
-            <button class="mini-btn mb-save" onclick="saveFacility(this)" title="施設名と住所を保存">💾 保存</button>
-            <button class="mini-btn mb-search" onclick="toggleMenu(this,'fac')" title="地図で検索">🔍 検索</button>
+            <button class="mini-btn mb-copy" onclick="copyField(this,'fac')" title="施設名をコピー">コピー</button>
+            <button class="mini-btn mb-clear" onclick="clearFac(this)" title="施設名をクリア">クリア</button>
+            <button class="mini-btn mb-save" onclick="saveFacility(this)" title="施設名と住所を保存">保存</button>
+            <button class="mini-btn mb-list" onclick="toggleFacPanel(this)" title="保存した施設を開く">保存一覧</button>
+            <button class="mini-btn mb-search" onclick="toggleMenu(this,'fac')" title="地図で検索">検索</button>
+        </div>
+        <div class="fac-panel" data-mode="saved">
+            <div class="fp-head"><input type="text" class="fp-q" placeholder="検索（1文字から）" oninput="renderFacPanel(this)" autocomplete="off"><button class="fp-mode" onclick="toggleFacMode(this)">履歴</button></div>
+            <div class="fp-title"></div>
+            <div class="fp-list"></div>
         </div>
         <div class="src-menu" data-src="addr">
             <div onclick="searchWith('g',this)">🗺️ Googleマップで開く</div>
@@ -1053,7 +1158,7 @@ function updateStartEndLabels(){
             item.querySelector('.point-input').dataset.pointId='wp-0';
             const gpsBtn=item.querySelector('#gps-btn');if(gpsBtn)gpsBtn.remove();
             if(!item.querySelector('[data-action="delete"]')){
-                const btn=document.createElement('button');btn.className='mini-btn mb-del';btn.dataset.action='delete';btn.textContent='🗑 削除';btn.onclick=function(){removePoint(this);};r1.appendChild(btn);
+                const btn=document.createElement('button');btn.className='mini-btn mb-del';btn.dataset.action='delete';btn.textContent='削除';btn.onclick=function(){removePoint(this);};r1.appendChild(btn);
             }
         }
     });
@@ -1177,6 +1282,7 @@ async function calcRoute(){
     const ordV=[verified[0],...verified.slice(2),verified[1]];
     const purs=[rd.startP,...wpP,rd.endP],facs=[rd.startF,...wpF,rd.endF];
     routePts=ordV.map((v,i)=>({short:shorts[i],color:colors[i],addr:v.v,loc:v.loc,purpose:purs[i]||'',fac:facs[i]||''}));
+    routePts.forEach(p=>{if(p.fac)recordFacHistory(p.fac,p.addr);});
     function tryRoute(tm,retry,retryMsg){
         dirSvc.route({origin:rS,destination:rE,waypoints:mode==="TRANSIT"?[]:rW.map(l=>({location:l,stopover:true})),travelMode:google.maps.TravelMode[tm],avoidHighways:document.getElementById('avoid-highways').checked,avoidTolls:document.getElementById('avoid-tolls').checked,optimizeWaypoints:false},(resp,status)=>{
         if(status!=='OK'){
