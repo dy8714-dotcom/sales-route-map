@@ -28,7 +28,6 @@
         .input-group.special{background:#e8f4fd;border-color:#3498db}
         .input-label{font-weight:bold;color:#2c3e50;width:55px;font-size:.85em;flex-shrink:0}
         input,select{flex:1;padding:10px;border:1px solid #ccc;border-radius:6px;font-size:1em;min-width:0}
-        /* 住所入力欄：2行表示対応のtextarea */
         textarea.point-input{flex:1;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:.9em;min-width:0;resize:none;height:46px;line-height:1.4;font-family:inherit;overflow:hidden;field-sizing:content}
         textarea.point-input:focus{height:auto;min-height:46px}
         button{cursor:pointer;padding:8px;border:none;border-radius:6px;transition:.2s;flex-shrink:0}
@@ -68,17 +67,37 @@
         .drag-handle{cursor:grab;font-size:1.2em;padding:4px 0;color:#aaa;flex-shrink:0;touch-action:none}
         .drag-handle:active{cursor:grabbing;color:#8e44ad}
 
-        /* 地点カード（2段構成） */
+        /* 地点カード（住所・ボタン・施設名・ボタン の4段構成） */
         .input-group.sort-item{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px}
         .pt-row1,.pt-row2{display:flex;align-items:center;gap:4px;width:100%}
         .pt-row2{padding-left:22px}
         .pt-row1 .input-label{width:44px;font-size:.78em;line-height:1.3}
-        .pt-row1 .voice-btn{min-width:30px;width:30px;min-height:32px;font-size:.85em}
-        .pt-row1 .search-btn,.pt-row2 .search-btn{min-width:30px;min-height:32px;padding:4px}
-        .pt-row1 .remove-btn{min-height:32px}
-        .pt-row1 .location-btn{min-width:34px;min-height:32px;padding:4px}
+        .pt-btns{display:flex;gap:4px;flex-wrap:wrap;padding-left:22px}
+        .mini-btn{height:32px;min-width:36px;padding:0 10px;font-size:.8em;font-weight:bold;display:inline-flex;align-items:center;justify-content:center;gap:3px;border-radius:6px;white-space:nowrap}
+        .mb-voice{background:#9b59b6;color:#fff}
+        .mb-copy{background:#3498db;color:#fff}
+        .mb-clear{background:#e74c3c;color:#fff}
+        .mb-search{background:#f1c40f;color:#2c3e50}
+        .mb-gps{background:#e67e22;color:#fff}
+        .mb-del{background:#95a5a6;color:#fff}
+        .mb-save{background:#27ae60;color:#fff}
+        .mini-btn.voice-btn{border-radius:6px;min-width:36px;min-height:32px;height:32px;padding:0 10px}
         .purpose-sel{flex:0 0 50px;width:50px;min-width:0;height:46px;padding:0 0 0 3px;font-size:.82em;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5'><path d='M0 0l4 5 4-5z' fill='%23888'/></svg>") no-repeat right 3px center;border:1px solid #ccc;border-radius:6px}
         .fac-input{flex:1;padding:8px;font-size:.85em;height:38px;background:#f8f9fa}
+        .fac-sug{display:none;margin-left:22px;border:1px solid #bbb;border-radius:8px;background:#fff;max-height:240px;overflow-y:auto}
+        .fac-sug.open{display:block}
+        .fac-sug-item{padding:8px 10px;font-size:.88em;border-bottom:1px solid #eee;cursor:pointer}
+        .fac-sug-item:last-child{border-bottom:none}
+        .fac-sug-item:hover{background:#f0f7ff}
+        .fac-sug-item small{display:block;color:#7f8c8d;font-size:.82em;margin-top:2px}
+        .fac-sug-empty{padding:8px 10px;font-size:.82em;color:#999}
+        .src-menu{display:none;margin-left:22px;border:1px solid #bbb;border-radius:8px;background:#fff;overflow:hidden}
+        .src-menu.open{display:block}
+        .src-menu div{padding:10px 12px;font-size:.88em;border-bottom:1px solid #eee;cursor:pointer}
+        .src-menu div:last-child{border-bottom:none}
+        .src-menu div:hover{background:#fff8e1}
+        #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#2c3e50;color:#fff;padding:10px 16px;border-radius:8px;font-size:.88em;z-index:10000;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center}
+        #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
         /* 目的の編集パネル */
         .purpose-edit-btn{background:#ecf0f1;color:#2c3e50;font-size:.8em;font-weight:bold;padding:4px 8px}
@@ -127,7 +146,7 @@
         .hist-panel{display:none;background:#eaf2f8;border:1.5px solid #aed6f1;border-radius:8px;padding:12px;margin-bottom:8px}
         .hist-panel.open{display:block}
         .hist-panel .tab-bar{display:flex;gap:3px;margin-bottom:10px}
-        .hist-panel .tab-btn{flex:1;padding:7px 4px;font-size:.73em;font-weight:bold;border-radius:6px;background:#d6eaf8;color:#2c3e50;text-align:center;min-height:36px}
+        .hist-panel .tab-btn{flex:1;padding:7px 2px;font-size:.72em;font-weight:bold;border-radius:6px;background:#d6eaf8;color:#2c3e50;text-align:center;min-height:36px}
         .hist-panel .tab-btn.active{background:#2980b9;color:white}
         .hist-panel .tab-content{display:none;max-height:300px;overflow-y:auto}
         .hist-panel .tab-content.active{display:block}
@@ -194,7 +213,7 @@
     </style>
 </head>
 <body>
-<header>営業ルートナビ（視認性強化版 v3）</header>
+<header>営業ルートナビ（v4）</header>
 <!-- 認証バー -->
 <div class="auth-bar" id="auth-bar">
     <div id="auth-logged-out"><button class="auth-login-btn" onclick="firebaseLogin()">🔑 Googleでログイン（データ同期）</button></div>
@@ -225,15 +244,16 @@
         </div>
         <div id="tab-text" class="tab-content"><textarea id="text-input" placeholder="住所を含むテキストを貼り付け"></textarea><button class="extract-btn" onclick="extractText()">🔍 抽出</button></div>
         <div id="tab-url" class="tab-content"><div style="display:flex;gap:4px;margin-bottom:6px"><input type="text" id="url-input" placeholder="https://..."><button style="background:#8e44ad;color:white;font-weight:bold;padding:10px 14px" onclick="fetchURL()">取得</button></div><textarea id="url-result" readonly style="min-height:60px" placeholder="取得結果"></textarea><button class="extract-btn" onclick="extractURL()">🔍 抽出</button></div>
-        <div id="addr-results" style="display:none;margin-top:10px"><div style="font-size:.8em;font-weight:bold;color:#6c5b7b;margin-bottom:6px">📍 住所候補 <span id="addr-count"></span></div><div id="addr-chips"></div><div class="chip-hint">💡 ドラッグ or タップで入力欄へ</div></div>
+        <div id="addr-results" style="display:none;margin-top:10px"><div style="font-size:.8em;font-weight:bold;color:#6c5b7b;margin-bottom:6px">📍 住所候補 <span id="addr-count"></span></div><div id="addr-chips"></div><div class="chip-hint">💡 ドラッグ or タップで入力欄へ（建物名は施設名欄に入ります）</div></div>
     </div>
 
     <button class="hist-toggle-btn" onclick="togglePanel('hist')">📋 履歴・登録住所・ルート記録 <span id="hist-arrow">▼</span></button>
     <div id="hist-panel" class="hist-panel">
-        <div class="tab-bar"><button class="tab-btn active" onclick="switchTab('search-hist',this,'hist')">🔍履歴</button><button class="tab-btn" onclick="switchTab('fav-addr',this,'hist')">⭐登録</button><button class="tab-btn" onclick="switchTab('route-hist',this,'hist')">🗺️ルート</button></div>
+        <div class="tab-bar"><button class="tab-btn active" onclick="switchTab('search-hist',this,'hist')">🔍履歴</button><button class="tab-btn" onclick="switchTab('fav-addr',this,'hist')">⭐登録</button><button class="tab-btn" onclick="switchTab('route-hist',this,'hist')">🗺️ルート</button><button class="tab-btn" onclick="switchTab('fac-saved',this,'hist')">🏢保存した施設</button></div>
         <div id="tab-search-hist" class="tab-content active"><div id="search-hist-list"></div></div>
         <div id="tab-fav-addr" class="tab-content"><div class="fav-add-row"><input type="text" id="fav-input" placeholder="登録する住所"><button class="fav-add-btn" onclick="addFav()">＋登録</button></div><div id="fav-list"></div></div>
         <div id="tab-route-hist" class="tab-content"><div id="route-hist-list"></div></div>
+        <div id="tab-fac-saved" class="tab-content"><div id="fac-saved-list"></div></div>
     </div>
 
     <!-- ★ 全地点を並べ替え可能なエリア -->
@@ -269,6 +289,7 @@
 
 <!-- 印刷用エリア -->
 <div id="print-area" style="display:none"></div>
+<div id="toast"></div>
 
 <canvas id="preprocess-canvas"></canvas>
 <!-- Firebase SDK -->
@@ -278,7 +299,7 @@
 <script>
 // Firebase初期化
 let auth=null,db=null,currentUser=null,origSetItem=localStorage.setItem.bind(localStorage),origGetItem=localStorage.getItem.bind(localStorage),origRemoveItem=localStorage.removeItem.bind(localStorage);
-const SYNC_KEYS=['sales_route_v10','search_history_v1','fav_addresses_v1','route_history_v1','purpose_list_v1'];
+const SYNC_KEYS=['sales_route_v10','search_history_v1','fav_addresses_v1','route_history_v1','purpose_list_v1','saved_facilities_v1'];
 
 try{
     if(typeof firebase!=='undefined'){
@@ -374,7 +395,12 @@ async function syncBidirectional(){
                 try{
                     const localObj=JSON.parse(localVal);
                     const remoteObj=JSON.parse(remoteVal);
-                    if(key==='purpose_list_v1'){
+                    if(key==='saved_facilities_v1'){
+                        // 保存した施設 → 両端末の追加分を結合し、削除は削除記録で反映
+                        const mergedStr=JSON.stringify(mergeFacObj(localObj,remoteObj));
+                        origSetItem(key,mergedStr);
+                        await syncOneToFirestore(key,mergedStr);
+                    }else if(key==='purpose_list_v1'){
                         // 目的リスト → 更新日時が新しい方を採用（削除・名前変更を正しく反映するため）
                         if((remoteObj.updatedAt||0)>(localObj.updatedAt||0)){origSetItem(key,remoteVal);}
                         else{await syncOneToFirestore(key,localVal);}
@@ -446,6 +472,31 @@ function mergeArrays(local,remote,key){
     return local;
 }
 
+// 保存した施設のマージ（items:{n,a,t} と 削除記録 dels:{キー:削除時刻}）
+function mergeFacObj(a,b){
+    const items=new Map(),dels={};
+    [a,b].forEach(o=>{
+        Object.entries((o&&o.dels)||{}).forEach(([k,t])=>{if(!(dels[k]>t))dels[k]=t;});
+    });
+    [a,b].forEach(o=>{
+        ((o&&o.items)||[]).forEach(it=>{
+            if(!it||!it.n)return;
+            const k=String(it.n).trim()+'|'+String(it.a||'').trim();
+            const cur=items.get(k);
+            if(!cur||(it.t||0)>(cur.t||0))items.set(k,it);
+        });
+    });
+    const out=[];
+    items.forEach((it,k)=>{
+        if(dels[k]&&dels[k]>=(it.t||0))return;
+        out.push(it);
+    });
+    out.sort((x,y)=>(y.t||0)-(x.t||0));
+    const keep={};
+    Object.keys(dels).sort((x,y)=>dels[y]-dels[x]).slice(0,300).forEach(k=>{keep[k]=dels[k];});
+    return{items:out.slice(0,1000),dels:keep};
+}
+
 // 手動同期
 async function manualSync(){
     if(!currentUser){alert('ログインしてから同期してください');return;}
@@ -459,6 +510,7 @@ function refreshUI(){
     if(typeof renderFavs==='function')renderFavs();
     if(typeof renderRouteHist==='function')renderRouteHist();
     if(typeof renderPurposeEditor==='function')renderPurposeEditor();
+    if(typeof renderSavedFacs==='function')renderSavedFacs();
     // ルート地点はlocalStorageの最新値で再描画
     const c=document.getElementById('all-points');
     if(c&&typeof loadData==='function'){
@@ -470,9 +522,10 @@ function refreshUI(){
 
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCIj6xwk9pkWn9YbiAymzFt04AG_XrmC40&libraries=places&callback=initMap" async defer></script>
 <script>
-let map,dirSvc,dirRen,infoWin,geocoder,markers=[],overlays=[],routePolylines=[],selectedChip=null,DistLabel=null,ArrowOverlay=null,uploadedImgs=[],arrowOverlays=[],parkingMarkers=[],parkToken=0,routePts=[];
+let map,dirSvc,dirRen,infoWin,geocoder,markers=[],overlays=[],routePolylines=[],selectedChip=null,selectedBld='',DistLabel=null,ArrowOverlay=null,uploadedImgs=[],arrowOverlays=[],parkingMarkers=[],parkToken=0,routePts=[];
 const SK={data:'sales_route_v10',hist:'search_history_v1',fav:'fav_addresses_v1',rhist:'route_history_v1'};
 const PURPOSE_KEY='purpose_list_v1';
+const FAC_KEY='saved_facilities_v1';
 const DEFAULT_PURPOSES=['開栓','閉栓','導管','他'];
 // マーカー色パレット（経由地用）
 const WP_COLORS=['#e74c3c','#9b59b6','#e67e22','#1abc9c','#f39c12','#2ecc71','#d35400','#8e44ad'];
@@ -483,6 +536,52 @@ const ARROW_W=26,ARROW_H=16,ARROW_R=21,ARROW_MIN_M=5;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function distM(a,b){const R=6371000,la1=a.lat()*Math.PI/180,la2=b.lat()*Math.PI/180,dla=la2-la1,dlo=(b.lng()-a.lng())*Math.PI/180;const h=Math.sin(dla/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function fmtD(d){return d<1000?'約'+Math.max(10,Math.round(d/10)*10)+'m':'約'+(d/1000).toFixed(1)+'km';}
+
+// === トースト（短いお知らせ） ===
+let toastTimer=null;
+function showToast(m,ms){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),ms||2200);}
+
+// === コピー ===
+function fallbackCopy(t){return new Promise(res=>{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();try{ta.setSelectionRange(0,t.length);document.execCommand('copy');}catch(e){}ta.remove();res();});}
+function copyText(t){
+    if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).catch(()=>fallbackCopy(t));
+    return fallbackCopy(t);
+}
+function copyField(btn,kind){
+    const row=btn.closest('.sort-item');if(!row)return;
+    const el=row.querySelector(kind==='addr'?'.point-input':'.fac-input');
+    const t=el?el.value.trim():'';
+    if(!t){showToast('コピーする内容がありません');return;}
+    copyText(t).then(()=>{
+        showToast('コピーしました');
+        if(!btn.dataset.orig)btn.dataset.orig=btn.innerHTML;
+        btn.innerHTML='✅ コピー済';
+        setTimeout(()=>{btn.innerHTML=btn.dataset.orig;},1200);
+    });
+}
+
+// === 検索先の選択（Googleマップ / Yahoo!マップ / ゼンリン） ===
+function toggleMenu(btn,src){
+    const row=btn.closest('.sort-item');if(!row)return;
+    const menu=row.querySelector('.src-menu');
+    const wasOpen=menu.classList.contains('open')&&menu.dataset.src===src;
+    document.querySelectorAll('.src-menu.open').forEach(m=>m.classList.remove('open'));
+    if(!wasOpen){menu.dataset.src=src;menu.classList.add('open');}
+}
+function searchWith(k,el){
+    const menu=el.closest('.src-menu'),row=el.closest('.sort-item');if(!menu||!row)return;
+    const addr=row.querySelector('.point-input').value.trim(),fac=row.querySelector('.fac-input').value.trim();
+    const q=(menu.dataset.src==='fac'&&fac)?(addr?fac+' '+addr:fac):addr;
+    menu.classList.remove('open');
+    if(k==='z'){
+        if(!addr){showToast('住所が空です');return;}
+        copyText(addr).then(()=>showToast('住所をコピーしました。ゼンリンのアプリを開いて貼り付けてください',4200));
+        return;
+    }
+    if(!q){showToast('検索する内容が空です');return;}
+    if(k==='g')window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank');
+    else if(k==='y')window.open('https://map.yahoo.co.jp/search?q='+encodeURIComponent(q),'_blank');
+}
 
 function switchView(v){const tabs=document.querySelectorAll('.mobile-tabs button'),sb=document.getElementById('sidebar'),mp=document.getElementById('map');tabs.forEach(t=>t.classList.remove('active'));if(v==='map'){tabs[0].classList.add('active');mp.classList.add('active-view');sb.classList.remove('active-view');setTimeout(()=>{if(map)google.maps.event.trigger(map,'resize')},100);}else{tabs[1].classList.add('active');sb.classList.add('active-view');mp.classList.remove('active-view');}}
 
@@ -509,7 +608,7 @@ function initMap(){
         }
         onRemove(){if(this.div&&this.div.parentNode)this.div.parentNode.removeChild(this.div);this.div=null}
     };
-    loadData();checkVoice();renderSearchHist();renderFavs();renderRouteHist();renderPurposeEditor();
+    loadData();checkVoice();renderSearchHist();renderFavs();renderRouteHist();renderPurposeEditor();renderSavedFacs();
     if(location.hash.length>1)loadFromHash();
 }
 
@@ -517,10 +616,29 @@ function initMap(){
 function togglePanel(n){const p=document.getElementById(n+'-panel');p.classList.toggle('open');document.getElementById(n+'-arrow').textContent=p.classList.contains('open')?'▲':'▼';}
 function switchTab(t,b,panel){const p=document.getElementById(panel+'-panel');p.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));p.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));document.getElementById('tab-'+t).classList.add('active');b.classList.add('active');}
 
-// === 音声 ===
+// === 音声（住所欄・施設名欄の両方で使用） ===
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let curRec=null;
 function checkVoice(){if(!SR)document.querySelectorAll('.voice-btn').forEach(b=>b.classList.add('unsupported'));}
-function startVoiceFor(inp,btn){if(!SR)return;if(curRec){curRec.stop();curRec=null;btn.classList.remove('recording');return;}const r=new SR();r.lang='ja-JP';r.continuous=false;r.interimResults=true;const fb=document.getElementById('voice-feedback');btn.classList.add('recording');fb.className='voice-feedback active';fb.textContent='🎤 聞いています...';curRec=r;r.onresult=e=>{let f='',im='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)f+=t;else im+=t;}if(f){inp.value=f;autoResize(inp);saveData();addSearchHistory(f);fb.textContent='✅ '+f;setTimeout(()=>fb.classList.remove('active'),3000);}else fb.textContent='🎤 '+im;};r.onerror=e=>{let m='エラー';if(e.error==='no-speech')m='音声未検出';else if(e.error==='not-allowed')m='マイク未許可';else if(e.error==='audio-capture')m='マイク未接続';fb.textContent='⚠️ '+m;setTimeout(()=>fb.classList.remove('active'),4000);};r.onend=()=>{btn.classList.remove('recording');curRec=null;};r.start();}
+function startVoiceFor(inp,btn){
+    if(!SR)return;
+    if(curRec){curRec.stop();curRec=null;btn.classList.remove('recording');return;}
+    const r=new SR();r.lang='ja-JP';r.continuous=false;r.interimResults=true;
+    const fb=document.getElementById('voice-feedback'),isFac=inp.classList.contains('fac-input');
+    btn.classList.add('recording');fb.className='voice-feedback active';fb.textContent='🎤 聞いています...';curRec=r;
+    r.onresult=e=>{
+        let f='',im='';
+        for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)f+=t;else im+=t;}
+        if(f){
+            inp.value=f;
+            if(isFac){onFacInput(inp);}
+            else{autoResize(inp);saveData();addSearchHistory(f);resolvePlace(inp);}
+            fb.textContent='✅ '+f;setTimeout(()=>fb.classList.remove('active'),3000);
+        }else fb.textContent='🎤 '+im;
+    };
+    r.onerror=e=>{let m='エラー';if(e.error==='no-speech')m='音声未検出';else if(e.error==='not-allowed')m='マイク未許可';else if(e.error==='audio-capture')m='マイク未接続';fb.textContent='⚠️ '+m;setTimeout(()=>fb.classList.remove('active'),4000);};
+    r.onend=()=>{btn.classList.remove('recording');curRec=null;};
+    r.start();
+}
 
 // === 作業目的（開栓・閉栓・導管・他＋カスタム、最大10個） ===
 function loadPurposeObj(){try{const o=JSON.parse(localStorage.getItem(PURPOSE_KEY)||'null');if(o&&Array.isArray(o.items))return o;}catch(e){}return{items:DEFAULT_PURPOSES.slice(),updatedAt:0};}
@@ -585,6 +703,95 @@ function deletePurpose(i){
     renderPurposeEditor();applyPurposes();
 }
 
+// === 保存した施設（施設名＋住所）の登録・検索 ===
+// 名前の照合用：全角半角・大文字小文字・ひらがなカタカナ・空白/中黒/ハイフンの違いを無視
+function nrmN(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s・\-‐‑–—−]/g,'');}
+// 住所の照合用：ハイフンは残す（31-10 と 311-0 を区別するため）
+function nrmA(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[‐‑–—−]/g,'-').replace(/\s+/g,'');}
+// 住所が同じか判定。「千種区春岡1丁目31-10」と「名古屋市千種区春岡1丁目31-10」のように、前に市区町村が付くだけの違いは同じ扱い
+function addrMatch(x,y){
+    if(!x||!y)return false;if(x===y)return true;
+    const s=x.length<=y.length?x:y,l=x.length<=y.length?y:x;
+    if(s.length<6||!l.endsWith(s))return false;
+    return !/[0-9]/.test(l.charAt(l.length-s.length-1));
+}
+function facKey(n,a){return String(n||'').trim()+'|'+String(a||'').trim();}
+function getFacObj(){try{const o=JSON.parse(localStorage.getItem(FAC_KEY)||'null');if(o&&Array.isArray(o.items))return{items:o.items,dels:o.dels||{}};}catch(e){}return{items:[],dels:{}};}
+function putFacObj(o){localStorage.setItem(FAC_KEY,JSON.stringify(o));}
+function saveFacility(btn){
+    const row=btn.closest('.sort-item');if(!row)return;
+    const n=row.querySelector('.fac-input').value.trim(),a=row.querySelector('.point-input').value.trim();
+    if(!n){showToast('施設名を入力してください');return;}
+    if(!a){showToast('住所を入力してください');return;}
+    const o=getFacObj(),k=facKey(n,a);
+    if(o.items.some(it=>facKey(it.n,it.a)===k)){showToast('すでに保存済みです');return;}
+    o.items.unshift({n:n,a:a,t:Date.now()});
+    delete o.dels[k];
+    if(o.items.length>1000)o.items=o.items.slice(0,1000);
+    putFacObj(o);renderSavedFacs();
+    showToast('保存しました（'+o.items.length+'件）');
+}
+function deleteSavedFac(n,a){
+    if(!confirm('「'+n+'」を削除しますか？\n（ほかの端末からも削除されます）'))return;
+    const o=getFacObj(),k=facKey(n,a);
+    o.items=o.items.filter(it=>facKey(it.n,it.a)!==k);
+    o.dels[k]=Date.now();
+    putFacObj(o);renderSavedFacs();
+}
+function renderSavedFacs(){
+    const box=document.getElementById('fac-saved-list');if(!box)return;
+    const items=getFacObj().items.slice().sort((a,b)=>(b.t||0)-(a.t||0));
+    box.innerHTML='';
+    if(!items.length){box.innerHTML='<div style="color:#999;font-size:.85em;text-align:center;padding:10px">保存した施設はありません<br>施設名欄の「保存」で登録できます</div>';return;}
+    const head=document.createElement('div');head.style.cssText='font-size:.75em;color:#7f8c8d;margin-bottom:6px';head.textContent=items.length+'件';box.appendChild(head);
+    items.forEach(it=>{
+        const d=document.createElement('div');d.className='addr-chip';d.style.cursor='default';
+        const ic=document.createElement('span');ic.className='chip-icon';ic.textContent='🏢';
+        const tx=document.createElement('div');tx.style.cssText='flex:1;min-width:0';
+        const nm=document.createElement('div');nm.style.fontWeight='bold';nm.textContent=it.n;
+        const ad=document.createElement('div');ad.style.cssText='font-size:.8em;color:#7f8c8d;word-break:break-all';ad.textContent=it.a||'';
+        tx.appendChild(nm);tx.appendChild(ad);
+        const del=document.createElement('button');del.className='chip-remove';del.textContent='×';del.title='削除';
+        del.onclick=()=>deleteSavedFac(it.n,it.a);
+        d.appendChild(ic);d.appendChild(tx);d.appendChild(del);box.appendChild(d);
+    });
+}
+function findSavedByAddr(addr){
+    const na=nrmA(addr);if(na.length<4)return null;
+    const items=getFacObj().items.slice().sort((x,y)=>(y.t||0)-(x.t||0));
+    return items.find(it=>addrMatch(na,nrmA(it.a)))||null;
+}
+// 2文字以上で、名前の途中一致する保存済み施設を新しい順に最大8件
+function searchFacs(q){
+    const qn=nrmN(q);if(qn.length<2)return null;
+    return getFacObj().items.filter(it=>nrmN(it.n).includes(qn)).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,8);
+}
+function showFacSug(inp){
+    const row=inp.closest('.sort-item');if(!row)return;
+    const box=row.querySelector('.fac-sug');if(!box)return;
+    const res=searchFacs(inp.value);
+    if(res===null){box.classList.remove('open');box.innerHTML='';return;}
+    box.innerHTML='';
+    if(!res.length){const e=document.createElement('div');e.className='fac-sug-empty';e.textContent='保存済みに該当なし';box.appendChild(e);}
+    res.forEach(it=>{
+        const d=document.createElement('div');d.className='fac-sug-item';
+        d.appendChild(document.createTextNode(it.n));
+        const sm=document.createElement('small');sm.textContent=it.a||'';d.appendChild(sm);
+        d.onclick=()=>pickFac(row,it);
+        box.appendChild(d);
+    });
+    box.classList.add('open');
+}
+function hideFacSug(inp){setTimeout(()=>{const row=inp.closest('.sort-item');const box=row&&row.querySelector('.fac-sug');if(box)box.classList.remove('open');},200);}
+function pickFac(row,it){
+    const ta=row.querySelector('.point-input'),fac=row.querySelector('.fac-input'),box=row.querySelector('.fac-sug');
+    fac.value=it.n;fac.dataset.manual='1';
+    ta.value=it.a||'';ta.dataset.looked=(it.a||'').trim();
+    autoResize(ta);
+    if(box){box.classList.remove('open');box.innerHTML='';}
+    saveData();flash(ta);flash(fac);
+}
+
 // === 1. 地点ドラッグ並べ替え ===
 function buildAllPoints(){
     const container=document.getElementById('all-points');
@@ -607,24 +814,37 @@ function createPointRow(id,label,value,isFixed,ex){
     const isStart=id==='start';const isEnd=id==='end';const isWP=id.startsWith('wp-');
     const color=isStart?'#e74c3c':isEnd?'#27ae60':WP_COLORS[parseInt(id.split('-')[1])%WP_COLORS.length];
     div.style.borderLeft=`4px solid ${color}`;
-    const clearBtn='<button class="remove-btn" onclick="clearPointVal(this)" title="入力をクリア" style="padding:4px 6px;font-size:.9em">×</button>';
-    const gpsBtn=isStart?'<button id="gps-btn" class="location-btn" onclick="getGPS()" style="font-size:.7em">GPS</button>':'';
-    const deleteBtn=isWP?'<button class="remove-btn" data-action="delete" onclick="removePoint(this)" title="この地点を削除" style="background:#95a5a6;padding:4px 6px;font-size:.75em">🗑</button>':'';
+    const gpsBtn=isStart?'<button id="gps-btn" class="mini-btn mb-gps" onclick="getGPS()">GPS</button>':'';
+    const deleteBtn=isWP?'<button class="mini-btn mb-del" data-action="delete" onclick="removePoint(this)" title="この地点を削除">🗑 削除</button>':'';
     div.innerHTML=`
         <div class="pt-row1">
             <span class="drag-handle" title="ドラッグで順番入替">⇅</span>
             <span class="input-label" style="color:${color}">${label}</span>
             <select class="purpose-sel" title="作業目的" onchange="saveData()"></select>
             <textarea class="address-input point-input" data-point-id="${id}" placeholder="住所または施設名" oninput="saveData()" onblur="resolvePlace(this)" rows="1"></textarea>
-            <button class="voice-btn" onclick="startVoiceFor(this.closest('.pt-row1').querySelector('.point-input'),this)">🎤</button>
-            ${clearBtn}
-            <button class="search-btn" onclick="openGME(this)">🔍</button>
+        </div>
+        <div class="pt-btns pt-btns1">
+            <button class="mini-btn mb-voice voice-btn" onclick="startVoiceFor(this.closest('.sort-item').querySelector('.point-input'),this)" title="住所を音声入力">🎤</button>
+            <button class="mini-btn mb-copy" onclick="copyField(this,'addr')" title="住所をコピー">📋 コピー</button>
+            <button class="mini-btn mb-clear" onclick="clearPointVal(this)" title="住所をクリア">× クリア</button>
+            <button class="mini-btn mb-search" onclick="toggleMenu(this,'addr')" title="地図で検索">🔍 検索</button>
             ${gpsBtn}
             ${deleteBtn}
         </div>
         <div class="pt-row2">
-            <input type="text" class="fac-input" placeholder="施設名・マンション名（自動取得／手入力）" oninput="onFacInput(this)">
-            <button class="search-btn" onclick="openGMFac(this)" title="施設名でGoogleマップ検索">🔍</button>
+            <input type="text" class="fac-input" placeholder="施設名・マンション名（自動取得／手入力）" oninput="onFacInput(this)" onblur="hideFacSug(this)" autocomplete="off">
+        </div>
+        <div class="fac-sug" onmousedown="event.preventDefault()"></div>
+        <div class="pt-btns pt-btns2">
+            <button class="mini-btn mb-voice voice-btn" onclick="startVoiceFor(this.closest('.sort-item').querySelector('.fac-input'),this)" title="施設名を音声入力">🎤</button>
+            <button class="mini-btn mb-copy" onclick="copyField(this,'fac')" title="施設名をコピー">📋 コピー</button>
+            <button class="mini-btn mb-save" onclick="saveFacility(this)" title="施設名と住所を保存">💾 保存</button>
+            <button class="mini-btn mb-search" onclick="toggleMenu(this,'fac')" title="地図で検索">🔍 検索</button>
+        </div>
+        <div class="src-menu" data-src="addr">
+            <div onclick="searchWith('g',this)">🗺️ Googleマップで開く</div>
+            <div onclick="searchWith('y',this)">🔎 Yahoo!マップで開く</div>
+            <div onclick="searchWith('z',this)">🏠 ゼンリン住宅地図（住所をコピー）</div>
         </div>
     `;
     const ta=div.querySelector('textarea');
@@ -654,25 +874,27 @@ function autoResize(ta){
 }
 
 // === 施設名（マンション名など）の自動取得 ===
-function onFacInput(inp){inp.dataset.manual=inp.value.trim()?'1':'';saveData();}
+function onFacInput(inp){inp.dataset.manual=inp.value.trim()?'1':'';saveData();showFacSug(inp);}
 
 const FAC_BAD=/駐車場|パーキング|コインパーク|PARKING|ATM|バス停|停留所|駅|交差点/i;
 const FAC_BLD=/マンション|アパート|ハイツ|コーポ|レジデンス|メゾン|荘|ビル|ハウス|コート|パレス|シャトー|ヴィラ|ビレッジ|テラス|タワー|ヒルズ|プラザ|住宅|団地|寮|フラット|ガーデン/;
 const FAC_BAD_TYPES=['parking','transit_station','train_station','bus_station','subway_station','atm','route'];
 const FAC_BLD_TYPES=['lodging','premise','subpremise'];
 
-// 住宅・建物系を優先（35m以内）。なければ極めて近い(15m以内)施設のみ。見つからなければ空欄
+// 住宅・建物系だけを対象（35m以内で最も近いもの）。店舗などは入れず、見つからなければ空欄
 function pickFacility(loc,list){
     const seen=new Set(),c=[];
     list.forEach(p=>{
         if(!p||!p.name||!p.geometry||seen.has(p.place_id))return;seen.add(p.place_id);
         const t=p.types||[];
         if(FAC_BAD.test(p.name)||t.some(x=>FAC_BAD_TYPES.includes(x)))return;
-        c.push({name:p.name,d:distM(loc,p.geometry.location),bld:FAC_BLD.test(p.name)||t.some(x=>FAC_BLD_TYPES.includes(x))});
+        const bld=FAC_BLD.test(p.name)||t.some(x=>FAC_BLD_TYPES.includes(x));
+        if(!bld)return;
+        c.push({name:p.name,d:distM(loc,p.geometry.location)});
     });
     c.sort((x,y)=>x.d-y.d);
-    const b=c.find(x=>x.bld&&x.d<=35);if(b)return b.name;
-    const o=c.find(x=>x.d<=15);return o?o.name:null;
+    const b=c.find(x=>x.d<=35);
+    return b?b.name:null;
 }
 function lookupFacility(addr,cb){
     geocoder.geocode({address:addr},(res,st)=>{
@@ -689,7 +911,8 @@ function lookupFacility(addr,cb){
         });
     });
 }
-// 住所欄から離れたとき（および住所チップ反映時）に施設名を取得。手入力済みの施設名は上書きしない
+// 住所欄から離れたとき（および住所反映時）に施設名を取得。
+// ①保存した施設に同じ住所があればそれを使う ②なければGoogleで建物名を検索。手入力済みは上書きしない
 function resolvePlace(ta){
     const row=ta.closest('.sort-item');if(!row)return;
     const fac=row.querySelector('.fac-input');if(!fac)return;
@@ -697,8 +920,10 @@ function resolvePlace(ta){
     const addr=ta.value.trim();
     if(!addr){if(fac.value){fac.value='';saveData();}ta.dataset.looked='';return;}
     if(addr.length<5||ta.dataset.looked===addr)return;
-    if(!geocoder||!map)return;
     ta.dataset.looked=addr;
+    const hit=findSavedByAddr(addr);
+    if(hit){fac.value=hit.n;saveData();return;}
+    if(!geocoder||!map)return;
     lookupFacility(addr,name=>{
         if(ta.value.trim()!==addr||fac.dataset.manual==='1')return;
         fac.value=name||'';saveData();
@@ -775,18 +1000,18 @@ function updateStartEndLabels(){
     const items=document.querySelectorAll('#all-points .sort-item');
     items.forEach((item,i)=>{
         const id=item.dataset.pointId;
-        const r1=item.querySelector('.pt-row1');
+        const r1=item.querySelector('.pt-btns1');
         if(i===0&&id!=='start'){
             item.dataset.pointId='start';
             item.querySelector('.point-input').dataset.pointId='start';
             const label=item.querySelector('.input-label');
             label.textContent='🔴 現在地';label.style.color='#e74c3c';
             item.style.borderLeft='4px solid #e74c3c';
-            // 🗑削除ボタンを除去（×クリアは残す）
+            // 🗑削除ボタンを除去（クリアは残す）
             const delBtn=item.querySelector('[data-action="delete"]');if(delBtn)delBtn.remove();
             // GPSボタンを追加（なければ）
             if(!item.querySelector('#gps-btn')){
-                const gps=document.createElement('button');gps.id='gps-btn';gps.className='location-btn';gps.style.fontSize='.7em';gps.textContent='GPS';gps.onclick=function(){getGPS();};
+                const gps=document.createElement('button');gps.id='gps-btn';gps.className='mini-btn mb-gps';gps.textContent='GPS';gps.onclick=function(){getGPS();};
                 r1.appendChild(gps);
             }
         }
@@ -804,7 +1029,7 @@ function updateStartEndLabels(){
             item.querySelector('.point-input').dataset.pointId='wp-0';
             const gpsBtn=item.querySelector('#gps-btn');if(gpsBtn)gpsBtn.remove();
             if(!item.querySelector('[data-action="delete"]')){
-                const btn=document.createElement('button');btn.className='remove-btn';btn.dataset.action='delete';btn.textContent='🗑';btn.style.cssText='background:#95a5a6;padding:4px 6px;font-size:.75em';btn.onclick=function(){removePoint(this);};r1.appendChild(btn);
+                const btn=document.createElement('button');btn.className='mini-btn mb-del';btn.dataset.action='delete';btn.textContent='🗑 削除';btn.onclick=function(){removePoint(this);};r1.appendChild(btn);
             }
         }
     });
@@ -812,9 +1037,6 @@ function updateStartEndLabels(){
 
 // === 基本操作 ===
 function clearVal(id){const inp=document.querySelector(`[data-point-id="${id}"]`);if(inp)inp.value='';saveData();}
-function openGM(id){const v=document.getElementById(id)?.value;if(v)window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}`,'_blank');}
-function openGME(el){const v=el.parentElement.querySelector('textarea,input');if(v&&v.value)window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.value)}`,'_blank');}
-function openGMFac(el){const row=el.closest('.sort-item');if(!row)return;const f=row.querySelector('.fac-input').value.trim(),a=row.querySelector('.point-input').value.trim();const q=f?(a?f+' '+a:f):a;if(q)window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`,'_blank');}
 function getGPS(){const b=document.getElementById('gps-btn');if(!navigator.geolocation)return;b.innerText="中...";navigator.geolocation.getCurrentPosition(p=>{geocoder.geocode({location:{lat:p.coords.latitude,lng:p.coords.longitude}},(r,s)=>{if(s==="OK"&&r[0]){const inp=document.querySelector('[data-point-id="start"]');if(inp){inp.value=r[0].formatted_address;autoResize(inp);}saveData();}b.innerText="GPS";});},()=>{b.innerText="GPS";},{enableHighAccuracy:true,timeout:10000});}
 
 // === 検索履歴・登録住所・ルート履歴 ===
@@ -858,7 +1080,7 @@ function saveFavEdit(idx){
     if(newVal&&newVal!==f[idx]){f[idx]=newVal;localStorage.setItem(SK.fav,JSON.stringify(f));}
     renderFavs();
 }
-function selectChipAddr(a,el){document.querySelectorAll('.addr-chip.selected').forEach(c=>c.classList.remove('selected'));if(selectedChip===a)selectedChip=null;else{selectedChip=a;el.classList.add('selected');}}
+function selectChipAddr(a,el){document.querySelectorAll('.addr-chip.selected').forEach(c=>c.classList.remove('selected'));selectedBld='';if(selectedChip===a)selectedChip=null;else{selectedChip=a;el.classList.add('selected');}}
 
 function getRouteHist(){return JSON.parse(localStorage.getItem(SK.rhist)||'[]');}
 function saveRouteHistory(d){let h=getRouteHist();h.unshift(d);if(h.length>30)h=h.slice(0,30);localStorage.setItem(SK.rhist,JSON.stringify(h));renderRouteHist();}
@@ -1092,10 +1314,38 @@ function reExtract(){const t=document.getElementById('ocr-raw').value;if(t.trim(
 function extractText(){const t=document.getElementById('text-input').value;if(t.trim())displayOCRChips(extractAddresses(t));}
 async function fetchURL(){const u=document.getElementById('url-input').value.trim();if(!u)return;const a=document.getElementById('url-result');a.value='取得中...';try{const r=await fetch(u);const d=new DOMParser().parseFromString(await r.text(),'text/html');a.value=(d.body?d.body.innerText:'').substring(0,5000);}catch(e){a.value='エラー。テキスト貼付をご利用ください。';}}
 function extractURL(){const t=document.getElementById('url-result').value;if(t.trim())displayOCRChips(extractAddresses(t));}
-function displayOCRChips(addrs){const c=document.getElementById('addr-chips'),w=document.getElementById('addr-results'),cnt=document.getElementById('addr-count');if(!addrs.length){w.style.display='block';c.innerHTML='<div style="color:#999;font-size:.85em;text-align:center;padding:10px">住所が見つかりません</div>';cnt.textContent='';return;}w.style.display='block';cnt.textContent=`(${addrs.length}件)`;c.innerHTML='';addrs.forEach(item=>{const full=item.building?item.address+' '+item.building:item.address;const chip=document.createElement('div');chip.className='addr-chip';chip.draggable=true;chip.dataset.address=full;const sub=item.building?`<div style="font-size:.75em;color:#999">🏢${item.building}</div>`:'';chip.innerHTML=`<span class="chip-icon">📍</span><div style="flex:1;min-width:0"><span class="chip-text">${item.address}</span>${sub}</div><button class="chip-remove" onclick="event.stopPropagation();this.closest('.addr-chip').remove()">×</button>`;chip.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',full);hlDrop(true);});chip.addEventListener('dragend',()=>hlDrop(false));chip.addEventListener('click',e=>{if(e.target.classList.contains('chip-remove'))return;document.querySelectorAll('.addr-chip.selected').forEach(c=>c.classList.remove('selected'));if(selectedChip===full)selectedChip=null;else{selectedChip=full;chip.classList.add('selected');}});c.appendChild(chip);});}
+// 住所候補チップ：建物名は住所に混ぜず、反映時に施設名欄へ入れる
+function displayOCRChips(addrs){
+    const c=document.getElementById('addr-chips'),w=document.getElementById('addr-results'),cnt=document.getElementById('addr-count');
+    if(!addrs.length){w.style.display='block';c.innerHTML='<div style="color:#999;font-size:.85em;text-align:center;padding:10px">住所が見つかりません</div>';cnt.textContent='';return;}
+    w.style.display='block';cnt.textContent=`(${addrs.length}件)`;c.innerHTML='';
+    addrs.forEach(item=>{
+        const bld=item.building||'';
+        const chip=document.createElement('div');chip.className='addr-chip';chip.draggable=true;chip.dataset.address=item.address;chip.dataset.building=bld;
+        const sub=bld?`<div style="font-size:.75em;color:#8e44ad">🏢 施設名欄へ: ${esc(bld)}</div>`:'';
+        chip.innerHTML=`<span class="chip-icon">📍</span><div style="flex:1;min-width:0"><span class="chip-text">${esc(item.address)}</span>${sub}</div><button class="chip-remove" onclick="event.stopPropagation();this.closest('.addr-chip').remove()">×</button>`;
+        chip.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',item.address);e.dataTransfer.setData('application/x-building',bld);hlDrop(true);});
+        chip.addEventListener('dragend',()=>hlDrop(false));
+        chip.addEventListener('click',e=>{
+            if(e.target.classList.contains('chip-remove'))return;
+            document.querySelectorAll('.addr-chip.selected').forEach(x=>x.classList.remove('selected'));
+            if(selectedChip===item.address&&selectedBld===bld){selectedChip=null;selectedBld='';}
+            else{selectedChip=item.address;selectedBld=bld;chip.classList.add('selected');}
+        });
+        c.appendChild(chip);
+    });
+}
 
 // === ドラッグ＆ドロップ ===
-function setupAddrDrop(){document.querySelectorAll('.address-input').forEach(inp=>{if(inp.dataset.dr)return;inp.dataset.dr='1';inp.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/plain')){e.preventDefault();inp.classList.add('drop-highlight');}});inp.addEventListener('dragleave',()=>inp.classList.remove('drop-highlight'));inp.addEventListener('drop',e=>{e.preventDefault();inp.classList.remove('drop-highlight');const a=e.dataTransfer.getData('text/plain');if(a&&a!=='sort'){inp.value=a;autoResize(inp);saveData();flash(inp);resolvePlace(inp);}});inp.addEventListener('click',()=>{if(selectedChip){inp.value=selectedChip;autoResize(inp);saveData();flash(inp);resolvePlace(inp);document.querySelectorAll('.addr-chip.selected').forEach(c=>c.classList.remove('selected'));selectedChip=null;}});});}
+// 住所欄に住所を入れる。建物名があれば施設名欄へ（手入力扱いにして自動取得で上書きしない）
+function applyAddr(inp,addr,bld){
+    inp.value=addr;autoResize(inp);
+    const row=inp.closest('.sort-item'),fac=row?row.querySelector('.fac-input'):null;
+    if(bld&&fac){fac.value=bld;fac.dataset.manual='1';inp.dataset.looked=addr.trim();}
+    saveData();flash(inp);
+    if(!bld)resolvePlace(inp);
+}
+function setupAddrDrop(){document.querySelectorAll('.address-input').forEach(inp=>{if(inp.dataset.dr)return;inp.dataset.dr='1';inp.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/plain')){e.preventDefault();inp.classList.add('drop-highlight');}});inp.addEventListener('dragleave',()=>inp.classList.remove('drop-highlight'));inp.addEventListener('drop',e=>{e.preventDefault();inp.classList.remove('drop-highlight');const a=e.dataTransfer.getData('text/plain');const b=e.dataTransfer.getData('application/x-building')||'';if(a&&a!=='sort'){applyAddr(inp,a,b);}});inp.addEventListener('click',()=>{if(selectedChip){applyAddr(inp,selectedChip,selectedBld);document.querySelectorAll('.addr-chip.selected').forEach(c=>c.classList.remove('selected'));selectedChip=null;selectedBld='';}});});}
 function hlDrop(on){document.querySelectorAll('.address-input').forEach(i=>{if(on)i.classList.add('drop-highlight');else i.classList.remove('drop-highlight')});}
 function flash(inp){inp.style.transition='background .3s';inp.style.background='#d5f5e3';setTimeout(()=>inp.style.background='',800);}
 
