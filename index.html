@@ -213,7 +213,7 @@
     </style>
 </head>
 <body>
-<header>営業ルートナビ（v4）</header>
+<header>営業ルートナビ（v4.1）</header>
 <!-- 認証バー -->
 <div class="auth-bar" id="auth-bar">
     <div id="auth-logged-out"><button class="auth-login-btn" onclick="firebaseLogin()">🔑 Googleでログイン（データ同期）</button></div>
@@ -581,6 +581,27 @@ function searchWith(k,el){
     if(!q){showToast('検索する内容が空です');return;}
     if(k==='g')window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank');
     else if(k==='y')window.open('https://map.yahoo.co.jp/search?q='+encodeURIComponent(q),'_blank');
+    else if(k==='a')window.open('https://maps.apple.com/?q='+encodeURIComponent(q),'_blank');
+    else if(k==='c')openCarNavi(addr,fac);
+}
+// Yahoo!カーナビ：住所の緯度経度を求めて、アプリを直接起動（アプリが入っていない端末では開きません）
+function openCarNavi(addr,fac){
+    if(!addr){showToast('住所が空です');return;}
+    if(!geocoder){showToast('地図の読み込み中です。少し待ってからお試しください');return;}
+    showToast('Yahoo!カーナビを開いています…',3000);
+    geocoder.geocode({address:addr},(res,st)=>{
+        if(st!=='OK'||!res[0]){showToast('住所の位置が見つかりませんでした');return;}
+        const l=res[0].geometry.location;
+        location.href='yjcarnavi://navi/select?lat='+l.lat().toFixed(7)+'&lon='+l.lng().toFixed(7)+'&name='+encodeURIComponent(fac||addr);
+        setTimeout(()=>{if(!document.hidden)showToast('開かない場合は、Yahoo!カーナビのアプリが入っているか確認してください',4500);},1500);
+    });
+}
+function clearFac(btn){
+    const row=btn.closest('.sort-item');if(!row)return;
+    const fac=row.querySelector('.fac-input'),box=row.querySelector('.fac-sug');
+    fac.value='';fac.dataset.manual='';
+    if(box){box.classList.remove('open');box.innerHTML='';}
+    saveData();
 }
 
 function switchView(v){const tabs=document.querySelectorAll('.mobile-tabs button'),sb=document.getElementById('sidebar'),mp=document.getElementById('map');tabs.forEach(t=>t.classList.remove('active'));if(v==='map'){tabs[0].classList.add('active');mp.classList.add('active-view');sb.classList.remove('active-view');setTimeout(()=>{if(map)google.maps.event.trigger(map,'resize')},100);}else{tabs[1].classList.add('active');sb.classList.add('active-view');mp.classList.remove('active-view');}}
@@ -838,12 +859,15 @@ function createPointRow(id,label,value,isFixed,ex){
         <div class="pt-btns pt-btns2">
             <button class="mini-btn mb-voice voice-btn" onclick="startVoiceFor(this.closest('.sort-item').querySelector('.fac-input'),this)" title="施設名を音声入力">🎤</button>
             <button class="mini-btn mb-copy" onclick="copyField(this,'fac')" title="施設名をコピー">📋 コピー</button>
+            <button class="mini-btn mb-clear" onclick="clearFac(this)" title="施設名をクリア">× クリア</button>
             <button class="mini-btn mb-save" onclick="saveFacility(this)" title="施設名と住所を保存">💾 保存</button>
             <button class="mini-btn mb-search" onclick="toggleMenu(this,'fac')" title="地図で検索">🔍 検索</button>
         </div>
         <div class="src-menu" data-src="addr">
             <div onclick="searchWith('g',this)">🗺️ Googleマップで開く</div>
             <div onclick="searchWith('y',this)">🔎 Yahoo!マップで開く</div>
+            <div onclick="searchWith('c',this)">🚗 Yahoo!カーナビで開く</div>
+            <div onclick="searchWith('a',this)">🍎 Apple純正マップで開く</div>
             <div onclick="searchWith('z',this)">🏠 ゼンリン住宅地図（住所をコピー）</div>
         </div>
     `;
