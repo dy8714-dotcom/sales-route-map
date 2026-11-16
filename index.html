@@ -97,6 +97,25 @@
         .src-menu div{padding:10px 12px;font-size:.88em;border-bottom:1px solid #eee;cursor:pointer}
         .src-menu div:last-child{border-bottom:none}
         .src-menu div:hover{background:#fff8e1}
+        #gm-fab{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:900;background:#1a73e8;color:#fff;border-radius:24px;padding:12px 18px;font-weight:bold;font-size:.9em;box-shadow:0 3px 10px rgba(0,0,0,.35);white-space:nowrap}
+        #gm-fab.show{display:block}
+        body[data-view="list"] #gm-fab{display:none}
+        #gm-pop{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:901;background:#fff;border-radius:10px;padding:8px;box-shadow:0 3px 14px rgba(0,0,0,.4);min-width:230px}
+        #gm-pop.open{display:block}
+        #gm-pop .gm-title{font-size:.75em;color:#7f8c8d;margin:2px 4px 6px}
+        .gm-btn{display:block;width:100%;background:#1a73e8;color:#fff;font-weight:bold;font-size:.88em;padding:11px 10px;border-radius:8px;margin:0 0 6px;text-align:center}
+        .gm-box{margin:0 0 10px}
+        .gm-note{font-size:.72em;color:#7f8c8d;margin-top:2px}
+        .pk-links{display:flex;gap:6px;margin-top:8px}
+        .pk-links a{flex:1;text-align:center;background:#1a73e8;color:#fff;text-decoration:none;font-weight:bold;font-size:.85em;padding:8px 6px;border-radius:6px;white-space:nowrap}
+        .pk-links a.pk-sub{background:#ecf0f1;color:#2c3e50}
+        .pk-nav{color:#1a73e8;text-decoration:none;font-weight:bold;margin-left:6px;white-space:nowrap}
+        .pp-bar{display:none;flex-wrap:wrap;gap:6px;padding:8px;background:#fff8e1;border:1px solid #f1c40f;border-radius:8px}
+        .pp-bar.open{display:flex}
+        .pp-bar .pp-t{width:100%;font-size:.76em;color:#7f6000;font-weight:bold}
+        .pp-chip{min-width:52px;height:38px;padding:0 12px;background:#2c3e50;color:#fff;font-weight:bold;font-size:.9em;border-radius:8px}
+        .pp-chip.pp-skip{background:#ecf0f1;color:#7f8c8d;font-weight:normal;min-width:0}
+        .purpose-sel.need{border-color:#f39c12;box-shadow:0 0 0 2px rgba(243,156,18,.45)}
         .fac-panel{display:none;border:1px solid #16a085;border-radius:8px;background:#fff;padding:8px}
         .fac-panel.open{display:block}
         .fp-head{display:flex;gap:4px}
@@ -229,7 +248,7 @@
     </style>
 </head>
 <body>
-<header>営業ルートナビ（v4.2）</header>
+<header>営業ルートナビ（v4.3）</header>
 <!-- 認証バー -->
 <div class="auth-bar" id="auth-bar">
     <div id="auth-logged-out"><button class="auth-login-btn" onclick="firebaseLogin()">🔑 Googleでログイン（データ同期）</button></div>
@@ -240,6 +259,8 @@
         <button class="auth-logout-btn" onclick="firebaseLogout()">ログアウト</button>
     </div>
 </div>
+<button id="gm-fab" onclick="gmFab()">🗺️ Googleマップで開く</button>
+<div id="gm-pop"></div>
 <div class="mobile-tabs"><button class="active" onclick="switchView('map')">🗺️ 地図</button><button onclick="switchView('list')">📋 設定</button></div>
 <div id="main-container">
 <div id="sidebar">
@@ -537,6 +558,7 @@ function refreshUI(){
 
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCIj6xwk9pkWn9YbiAymzFt04AG_XrmC40&libraries=places&callback=initMap" async defer></script>
 <script>
+let lastNav=null;
 let map,dirSvc,dirRen,infoWin,geocoder,markers=[],overlays=[],routePolylines=[],selectedChip=null,selectedBld='',DistLabel=null,ArrowOverlay=null,uploadedImgs=[],arrowOverlays=[],parkingMarkers=[],parkToken=0,routePts=[];
 const SK={data:'sales_route_v10',hist:'search_history_v1',fav:'fav_addresses_v1',rhist:'route_history_v1'};
 const PURPOSE_KEY='purpose_list_v1';
@@ -620,7 +642,7 @@ function clearFac(btn){
     saveData();
 }
 
-function switchView(v){const tabs=document.querySelectorAll('.mobile-tabs button'),sb=document.getElementById('sidebar'),mp=document.getElementById('map');tabs.forEach(t=>t.classList.remove('active'));if(v==='map'){tabs[0].classList.add('active');mp.classList.add('active-view');sb.classList.remove('active-view');setTimeout(()=>{if(map)google.maps.event.trigger(map,'resize')},100);}else{tabs[1].classList.add('active');sb.classList.add('active-view');mp.classList.remove('active-view');}}
+function switchView(v){document.body.dataset.view=(v==='map')?'map':'list';const tabs=document.querySelectorAll('.mobile-tabs button'),sb=document.getElementById('sidebar'),mp=document.getElementById('map');tabs.forEach(t=>t.classList.remove('active'));if(v==='map'){tabs[0].classList.add('active');mp.classList.add('active-view');sb.classList.remove('active-view');setTimeout(()=>{if(map)google.maps.event.trigger(map,'resize')},100);}else{tabs[1].classList.add('active');sb.classList.add('active-view');mp.classList.remove('active-view');}}
 
 function initMap(){
     dirSvc=new google.maps.DirectionsService();dirRen=new google.maps.DirectionsRenderer({suppressMarkers:true,polylineOptions:{strokeColor:'#4A90D9',strokeWeight:5,strokeOpacity:0.8}});
@@ -909,7 +931,7 @@ function pickFac(row,it){
     autoResize(ta);
     if(box){box.classList.remove('open');box.innerHTML='';}
     recordFacHistory(it.n,it.a);
-    saveData();flash(ta);flash(fac);
+    saveData();flash(ta);flash(fac);maybeAskPurpose(row);
 }
 
 // === 1. 地点ドラッグ並べ替え ===
@@ -952,7 +974,7 @@ function createPointRow(id,label,value,isFixed,ex){
             ${deleteBtn}
         </div>
         <div class="pt-row2">
-            <input type="text" class="fac-input" placeholder="施設名・マンション名（自動取得／手入力）" oninput="onFacInput(this)" onblur="hideFacSug(this)" autocomplete="off">
+            <input type="text" class="fac-input" placeholder="施設名・マンション名（自動取得／手入力）" oninput="onFacInput(this)" onblur="hideFacSug(this);setTimeout(()=>maybeAskPurpose(this.closest('.sort-item')),350)" autocomplete="off">
         </div>
         <div class="fac-sug" onmousedown="event.preventDefault()"></div>
         <div class="pt-btns pt-btns2">
@@ -963,6 +985,7 @@ function createPointRow(id,label,value,isFixed,ex){
             <button class="mini-btn mb-list" onclick="toggleFacPanel(this)" title="保存した施設を開く">保存一覧</button>
             <button class="mini-btn mb-search" onclick="toggleMenu(this,'fac')" title="地図で検索">検索</button>
         </div>
+        <div class="pp-bar"></div>
         <div class="fac-panel" data-mode="saved">
             <div class="fp-head"><input type="text" class="fp-q" placeholder="検索（1文字から）" oninput="renderFacPanel(this)" autocomplete="off"><button class="fp-mode" onclick="toggleFacMode(this)">履歴</button></div>
             <div class="fp-title"></div>
@@ -1045,17 +1068,48 @@ function lookupFacility(addr,cb){
 function resolvePlace(ta){
     const row=ta.closest('.sort-item');if(!row)return;
     const fac=row.querySelector('.fac-input');if(!fac)return;
-    if(fac.dataset.manual==='1')return;
+    if(fac.dataset.manual==='1'){maybeAskPurpose(row);return;}
     const addr=ta.value.trim();
     if(!addr){if(fac.value){fac.value='';saveData();}ta.dataset.looked='';return;}
     if(addr.length<5||ta.dataset.looked===addr)return;
     ta.dataset.looked=addr;
     const hit=findSavedByAddr(addr);
-    if(hit){fac.value=hit.n;saveData();return;}
+    if(hit){fac.value=hit.n;saveData();maybeAskPurpose(row);return;}
     if(!geocoder||!map)return;
     lookupFacility(addr,name=>{
         if(ta.value.trim()!==addr||fac.dataset.manual==='1')return;
-        fac.value=name||'';saveData();
+        fac.value=name||'';saveData();maybeAskPurpose(row);
+    });
+}
+
+// --- 住所＋施設名が揃ったら「目的」の選択肢を自動表示（未選択のときだけ・1回ずつ） ---
+function maybeAskPurpose(row){
+    if(!row)return;
+    const sel=row.querySelector('.purpose-sel'),bar=row.querySelector('.pp-bar');
+    const ta=row.querySelector('.point-input'),fac=row.querySelector('.fac-input');
+    if(!sel||!bar||!ta||!fac)return;
+    if(!ta.value.trim()||!fac.value.trim()||sel.value||row.dataset.ppDone==='1')return;
+    row.dataset.ppDone='1';
+    bar.innerHTML='';
+    const t=document.createElement('div');t.className='pp-t';t.textContent='今回の目的を選んでください';bar.appendChild(t);
+    getPurposes().forEach(p=>{
+        const b=document.createElement('button');b.className='pp-chip';b.textContent=p;
+        b.onclick=()=>{sel.value=p;sel.classList.remove('need');bar.classList.remove('open');saveData();flash(sel);};
+        bar.appendChild(b);
+    });
+    const sk=document.createElement('button');sk.className='pp-chip pp-skip';sk.textContent='選ばない';
+    sk.onclick=()=>{sel.classList.remove('need');bar.classList.remove('open');};
+    bar.appendChild(sk);
+    bar.classList.add('open');sel.classList.add('need');
+}
+// 住所か施設名が空になったら、次に揃ったときまた聞けるようにリセット。目的が選ばれたら表示を閉じる
+function ppSync(){
+    document.querySelectorAll('#all-points .sort-item').forEach(row=>{
+        const sel=row.querySelector('.purpose-sel'),bar=row.querySelector('.pp-bar');
+        const ta=row.querySelector('.point-input'),fac=row.querySelector('.fac-input');
+        if(!sel||!bar||!ta||!fac)return;
+        if(!ta.value.trim()||!fac.value.trim()){row.dataset.ppDone='';bar.classList.remove('open');sel.classList.remove('need');}
+        else if(sel.value){bar.classList.remove('open');sel.classList.remove('need');}
     });
 }
 
@@ -1261,7 +1315,7 @@ function clearMapObjs(){
     clearParking();
 }
 async function calcRoute(){
-    clearMapObjs();
+    clearMapObjs();lastNav=null;{const f=document.getElementById('gm-fab');if(f)f.classList.remove('show');gmPopClose();}
     const rd=getCurrentRouteData();const start=rd.start,end=rd.end;
     // 空の経由地を除外（目的・施設名も同じ位置のものだけ残す）
     const wpIdx=[];rd.waypoints.forEach((v,i)=>{if(v)wpIdx.push(i);});
@@ -1379,7 +1433,7 @@ function searchNearbyParking(loc){
                 a.concat(b).forEach(p=>{
                     if(!p||!p.geometry||seen.has(p.place_id))return;seen.add(p.place_id);
                     const d=distM(loc,p.geometry.location);
-                    if(d<=1000)out.push({name:p.name||'駐車場',vicinity:p.vicinity||'',pos:p.geometry.location,d});
+                    if(d<=1000)out.push({name:p.name||'駐車場',vicinity:p.vicinity||'',pos:p.geometry.location,d,pid:p.place_id||''});
                 });
                 out.sort((x,y)=>x.d-y.d);
                 resolve(out.slice(0,3));
@@ -1399,15 +1453,24 @@ async function showParking(pts){
     updatePS('done',total);
     renderParkingInfo(pts,results);
 }
+function parkUrls(pk){
+    const e=encodeURIComponent,ll=pk.pos.lat().toFixed(7)+','+pk.pos.lng().toFixed(7);
+    const mmap={DRIVING:'driving',WALKING:'walking',BICYCLING:'bicycling',TRANSIT:'transit'};
+    const mm=mmap[(document.getElementById('travel-mode')||{}).value]||'driving';
+    return{
+        nav:'https://www.google.com/maps/dir/?api=1&destination='+ll+(pk.pid?'&destination_place_id='+e(pk.pid):'')+'&travelmode='+mm,
+        view:'https://www.google.com/maps/search/?api=1&query='+ll+(pk.pid?'&query_place_id='+e(pk.pid):'')
+    };
+}
 function addParkingMarker(pt,pk,k){
     const m=new google.maps.Marker({map,position:pk.pos,label:{text:pt.short+CIRC[k],color:'white',fontSize:'11px',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,fillColor:pt.color,fillOpacity:.95,scale:13,strokeColor:'white',strokeWeight:2}});
-    m.addListener('click',()=>{infoWin.setContent(`<div><strong>🅿️ ${pt.short}${CIRC[k]} ${esc(pk.name)}</strong><br>${esc(pk.vicinity)}<br>${fmtD(pk.d)}（直線距離・参考）</div>`);infoWin.open(map,m);});
+    m.addListener('click',()=>{const u=parkUrls(pk);infoWin.setContent(`<div style="min-width:200px"><strong>🅿️ ${pt.short}${CIRC[k]} ${esc(pk.name)}</strong><br>${esc(pk.vicinity)}<br>${fmtD(pk.d)}（直線距離・参考）<div class="pk-links"><a href="${u.nav}" target="_blank">🧭 ここへ案内</a><a class="pk-sub" href="${u.view}" target="_blank">📍 Googleマップで表示</a></div></div>`);infoWin.open(map,m);});
     parkingMarkers.push(m);
 }
 function renderParkingInfo(pts,results){
     const el=document.getElementById('parking-info');if(!el)return;
     let h='<div style="font-weight:bold;margin:10px 0 4px">🅿️ 周辺駐車場（参考・直線距離）</div>',any=false;
-    results.forEach((list,i)=>{list.forEach((pk,k)=>{any=true;h+=`<div style="font-size:.85em;padding:2px 0"><span style="color:${pts[i].color};font-weight:bold">${pts[i].short}${CIRC[k]}</span> ${esc(pk.name)} <span style="color:#7f8c8d">${fmtD(pk.d)}</span></div>`;});});
+    results.forEach((list,i)=>{list.forEach((pk,k)=>{any=true;h+=`<div style="font-size:.85em;padding:2px 0"><span style="color:${pts[i].color};font-weight:bold">${pts[i].short}${CIRC[k]}</span> ${esc(pk.name)} <span style="color:#7f8c8d">${fmtD(pk.d)}</span><a class="pk-nav" href="${parkUrls(pk).nav}" target="_blank">🧭案内</a></div>`;});});
     if(!any)h+='<div style="font-size:.85em;color:#999">見つかりませんでした</div>';
     el.innerHTML=h;
 }
@@ -1415,6 +1478,56 @@ function toggleParking(){
     saveData();
     if(document.getElementById('show-parking').checked){if(routePts.length)showParking(routePts);}
     else clearParking();
+}
+
+// === Googleマップで開く（現在地→A→B→C→目的地 を順番どおりに反映） ===
+// URL方式の中継地点は1回あたり最大9件。超える場合は区間を分けて複数ボタンにする
+function gmChunks(){
+    if(!lastNav)return[];
+    const n=lastNav.vals.length,out=[];let a=0;
+    while(a<n-1){const b=Math.min(a+10,n-1);out.push({a,b});a=b;}
+    return out;
+}
+function gmUrl(c){
+    const v=lastNav.vals,e=encodeURIComponent,wps=v.slice(c.a+1,c.b);
+    let mm=lastNav.mm||'driving';
+    if(mm==='transit'&&wps.length)mm='driving';
+    let u='https://www.google.com/maps/dir/?api=1&origin='+e(v[c.a])+'&destination='+e(v[c.b]);
+    if(wps.length)u+='&waypoints='+wps.map(e).join('%7C');
+    u+='&travelmode='+mm;
+    const av=[];
+    if(document.getElementById('avoid-highways').checked)av.push('highways');
+    if(document.getElementById('avoid-tolls').checked)av.push('tolls');
+    if(av.length)u+='&avoid='+av.join(',');
+    return u;
+}
+function gmLabel(c){
+    const L=lastNav.labels;
+    return L.slice(c.a,c.b+1).join('→');
+}
+function gmBtnsHTML(){
+    const cs=gmChunks();if(!cs.length)return'';
+    let h='<div class="gm-box">';
+    cs.forEach((c,i)=>{h+=`<button class="gm-btn" onclick="openInGoogleMaps(${i})">🗺️ Googleマップで開く${cs.length>1?'（'+(i+1)+'/'+cs.length+'）':''}<br><span style="font-weight:normal;font-size:.85em">${esc(gmLabel(c))}</span></button>`;});
+    if(cs.length>1)h+='<div class="gm-note">※ 中継地点は1回9件までのため、区間を分けています</div>';
+    return h+'</div>';
+}
+function openInGoogleMaps(i){
+    const cs=gmChunks(),c=cs[i||0];
+    if(!c){showToast('先に「ルートを表示」を押してください');return;}
+    gmPopClose();
+    window.open(gmUrl(c),'_blank');
+}
+function gmPopClose(){const p=document.getElementById('gm-pop');if(p)p.classList.remove('open');}
+function gmFab(){
+    const cs=gmChunks();
+    if(!cs.length){showToast('先に「ルートを表示」を押してください');return;}
+    if(cs.length===1){openInGoogleMaps(0);return;}
+    const p=document.getElementById('gm-pop');
+    if(p.classList.contains('open')){gmPopClose();return;}
+    p.innerHTML='<div class="gm-title">区間を選んでください</div>';
+    cs.forEach((c,i)=>{const b=document.createElement('button');b.className='gm-btn';b.textContent=(i+1)+'/'+cs.length+'  '+gmLabel(c);b.onclick=()=>openInGoogleMaps(i);p.appendChild(b);});
+    p.classList.add('open');
 }
 
 function visitListHTML(){
@@ -1425,7 +1538,7 @@ function visitListHTML(){
     });
     return v+'</div>';
 }
-function showNav(legs,start,end,wp,mode){const labels=["現",...wp.map((_,i)=>String.fromCharCode(65+i)),"目"],vals=[start,...wp,end];const mm={DRIVING:"driving",WALKING:"walking",BICYCLING:"bicycling",TRANSIT:"transit"}[mode];let h="<strong>🗺️ ナビ・詳細</strong><hr>"+visitListHTML();legs.forEach((l,i)=>{h+=`<div class="leg-info"><div style="font-weight:bold">${labels[i]}→${labels[i+1]}</div><div style="color:#e67e22;font-weight:bold">${l.distance.text}(${l.duration.text})</div><a href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(vals[i])}&destination=${encodeURIComponent(vals[i+1])}&travelmode=${mm}" target="_blank" class="route-link">🚗 ナビ開始</a></div>`;});h+='<div id="parking-info"></div>';document.getElementById('info').innerHTML=h;}
+function showNav(legs,start,end,wp,mode){const labels=["現",...wp.map((_,i)=>String.fromCharCode(65+i)),"目"],vals=[start,...wp,end];const mm={DRIVING:"driving",WALKING:"walking",BICYCLING:"bicycling",TRANSIT:"transit"}[mode];lastNav={vals,labels,mm};let h="<strong>🗺️ ナビ・詳細</strong><hr>"+gmBtnsHTML()+visitListHTML();legs.forEach((l,i)=>{h+=`<div class="leg-info"><div style="font-weight:bold">${labels[i]}→${labels[i+1]}</div><div style="color:#e67e22;font-weight:bold">${l.distance.text}(${l.duration.text})</div><a href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(vals[i])}&destination=${encodeURIComponent(vals[i+1])}&travelmode=${mm}" target="_blank" class="route-link">🚗 ナビ開始</a></div>`;});h+='<div id="parking-info"></div>';document.getElementById('info').innerHTML=h;{const f=document.getElementById('gm-fab');if(f)f.classList.add('show');}}
 
 // === OCR ===
 function handleFiles(e){Array.from(e.target.files).forEach(f=>{if(!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=ev=>{uploadedImgs.push({dataURL:ev.target.result});renderThumbs();document.getElementById('ocr-btn').disabled=false;};r.readAsDataURL(f);});e.target.value='';}
@@ -1480,7 +1593,8 @@ function hlDrop(on){document.querySelectorAll('.address-input').forEach(i=>{if(o
 function flash(inp){inp.style.transition='background .3s';inp.style.background='#d5f5e3';setTimeout(()=>inp.style.background='',800);}
 
 // === データ保存 ===
-function saveData(){const rd=getCurrentRouteData();localStorage.setItem(SK.data,JSON.stringify({start:rd.start,end:rd.end,waypoints:rd.waypoints,pts:rd.pts,mode:document.getElementById('travel-mode').value,highways:document.getElementById('avoid-highways').checked,tolls:document.getElementById('avoid-tolls').checked,showArrows:document.getElementById('show-arrows').checked,showParking:document.getElementById('show-parking').checked}));}
+function saveData(){try{ppSync();}catch(e){}
+const rd=getCurrentRouteData();localStorage.setItem(SK.data,JSON.stringify({start:rd.start,end:rd.end,waypoints:rd.waypoints,pts:rd.pts,mode:document.getElementById('travel-mode').value,highways:document.getElementById('avoid-highways').checked,tolls:document.getElementById('avoid-tolls').checked,showArrows:document.getElementById('show-arrows').checked,showParking:document.getElementById('show-parking').checked}));}
 function loadData(){
     let s=JSON.parse(localStorage.getItem(SK.data)||"{}");
     if(!s.start&&!s.end){const o=JSON.parse(localStorage.getItem('sales_route_v9')||"{}");if(o.start||o.end)Object.assign(s,o);}
