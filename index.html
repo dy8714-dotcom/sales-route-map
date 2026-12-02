@@ -139,6 +139,9 @@
         .doc-link-add{display:flex;flex-direction:column;gap:4px;margin:6px 0}
         .doc-link-add input{height:38px!important;box-sizing:border-box;width:100%;padding:0 8px!important;font-size:.9em;border:1px solid #bbb;border-radius:6px;min-width:0}
         .doc-link-add button{height:36px;border-radius:6px;font-weight:bold;background:#2980b9;color:#fff}
+        .tm-badge{display:none;margin-left:auto;flex:none;border-radius:6px;padding:2px 10px;font-size:.84em;font-weight:bold;color:#fff;background:#16a085;cursor:pointer}
+        .tm-badge.tm-AM{background:#e67e22}.tm-badge.tm-PM1{background:#2980b9}.tm-badge.tm-PM2{background:#8e44ad}.tm-badge.tm-all{background:#7f8c8d}
+        .pp-chip.pp-tm{min-width:64px}
         .doc-sec{font-size:.78em;font-weight:bold;color:#34495e;margin:8px 0 4px}
         .zip-badge{display:inline-block;background:#fff3cd;color:#5d4a00;border:1px solid #f1c40f;border-radius:6px;padding:2px 10px;font-size:.84em;font-weight:bold}
         .pc-set{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;align-items:center}
@@ -306,7 +309,7 @@
     </style>
 </head>
 <body>
-<header>営業ルートナビ（v4.6）</header>
+<header>営業ルートナビ（v4.7）</header>
 <!-- 認証バー -->
 <div class="auth-bar" id="auth-bar">
     <div id="auth-logged-out"><button class="auth-login-btn" onclick="firebaseLogin()">🔑 Googleでログイン（データ同期）</button></div>
@@ -1051,7 +1054,7 @@ function buildAllPoints(){
     const container=document.getElementById('all-points');
     const data=getCurrentRouteData();
     container.innerHTML='';
-    const ex=i=>{const p=data.pts[i]||{};return{p:p.p||'',f:p.f||'',m:p.m?1:0,d:p.d?1:0};};
+    const ex=i=>{const p=data.pts[i]||{};return{p:p.p||'',f:p.f||'',m:p.m?1:0,d:p.d?1:0,t:p.t||''};};
     container.appendChild(createPointRow('start','🔴 現在地',data.start,true,ex(0)));
     data.waypoints.forEach((v,i)=>{container.appendChild(createPointRow('wp-'+i,`📍 地点${String.fromCharCode(65+i)}`,v,false,ex(i+1)));});
     container.appendChild(createPointRow('end','🟢 目的地',data.end,true,ex(data.waypoints.length+1)));
@@ -1065,6 +1068,7 @@ function createPointRow(id,label,value,isFixed,ex){
     div.className='input-group sort-item';
     div.dataset.pointId=id;
     div.draggable=true;
+    if(ex&&ex.t&&id!=='start'){div.dataset.tm=ex.t;}
     if(ex&&ex.d&&id!=='start'){div.dataset.done='1';div.classList.add('done-pt');}
     const isStart=id==='start';const isEnd=id==='end';const isWP=id.startsWith('wp-');
     const color=isStart?'#e74c3c':isEnd?'#27ae60':WP_COLORS[parseInt(id.split('-')[1])%WP_COLORS.length];
@@ -1078,7 +1082,7 @@ function createPointRow(id,label,value,isFixed,ex){
             <select class="purpose-sel" title="作業目的" onchange="purposeTint(this);saveData()"></select>
             <textarea class="address-input point-input" data-point-id="${id}" placeholder="住所または施設名" oninput="saveData();townSuggest(this)" onfocus="prefixCaret(this);townSuggest(this)" onblur="resolvePlace(this);townBlur(this)" rows="1"></textarea>
         </div>
-        <div class="zip-line"><span class="zip-badge" style="flex:none"></span><span class="zip-addr"></span></div>
+        <div class="zip-line"><span class="zip-badge" style="flex:none"></span><span class="zip-addr"></span><span class="tm-badge" onclick="tmAsk(this.closest('.sort-item'))" title="訪問時刻（タップで変更）"></span></div>
         <div class="town-panel"></div>
         <div class="pt-btns pt-btns1">
             <button class="mini-btn mb-voice voice-btn" onclick="startVoiceFor(this.closest('.sort-item').querySelector('.point-input'),this)" title="住所を音声入力">🎤</button>
@@ -1124,6 +1128,7 @@ function createPointRow(id,label,value,isFixed,ex){
     if(ex.f&&ta.value.trim())ta.dataset.looked=ta.value.trim();
     ta.addEventListener('input',()=>autoResize(ta));
     setTimeout(()=>autoResize(ta),0);
+    tmSync(div);
     return div;
 }
 
@@ -1404,10 +1409,40 @@ function toggleDone(btn){
 function isDoneAddr(a){
     return [...document.querySelectorAll('#all-points .sort-item')].some(r=>r.dataset.done==='1'&&r.querySelector('.point-input').value.trim()===String(a||'').trim());
 }
+const TM_LABEL={AM:'AM',PM1:'PM1',PM2:'PM2','9-17':'9-17'};
+function tmSync(row){
+    const line=row.querySelector('.zip-line'),b=row.querySelector('.zip-badge'),t=row.querySelector('.tm-badge');if(!line||!t)return;
+    const tm=row.dataset.tm||'';
+    if(b)b.style.display=b.textContent?'':'none';
+    t.textContent=TM_LABEL[tm]||'';t.className='tm-badge'+(tm?' tm-'+(tm==='9-17'?'all':tm):'');t.style.display=tm?'inline-block':'none';
+    if(tm||(b&&b.textContent))line.style.display='flex';else line.style.display='none';
+}
+function tmSet(row,tm){
+    if(tm)row.dataset.tm=tm;else delete row.dataset.tm;
+    tmSync(row);saveData();
+}
+function tmAsk(row){
+    const bar=row.querySelector('.pp-bar');if(!bar)return;
+    row.dataset.ppDone='1';row.dataset.ppStage='time';tmStage(row);
+}
+function tmStage(row){
+    const bar=row.querySelector('.pp-bar'),sel=row.querySelector('.purpose-sel');if(!bar)return;
+    bar.innerHTML='';
+    const t=document.createElement('div');t.className='pp-t';t.textContent='訪問する時刻を選んでください';bar.appendChild(t);
+    const sk=document.createElement('button');sk.className='pp-chip pp-skip pp-tm';sk.textContent='選ばない';sk.title='9-17';
+    const done=v=>{tmSet(row,v);row.dataset.ppStage='';bar.classList.remove('open');if(sel)sel.classList.remove('need');};
+    sk.onclick=()=>done('9-17');bar.appendChild(sk);
+    [['AM','午前'],['PM1','13-15'],['PM2','15-17']].forEach(([v,s])=>{
+        const b=document.createElement('button');b.className='pp-chip pp-tm';b.innerHTML=v+'<small style="font-weight:normal;font-size:.7em;margin-left:4px">'+s+'</small>';
+        b.onclick=()=>done(v);bar.appendChild(b);
+    });
+    bar.classList.add('open');
+}
 function zipSet(row,z){
     const line=row.querySelector('.zip-line'),b=row.querySelector('.zip-badge');if(!line||!b)return;
     const ad=row.querySelector('.zip-addr');
     if(z&&zipOn()){b.textContent='〒'+z;line.style.display='flex';if(ad){const t=ZIP_TOWNS[z];ad.textContent=t?'千種区'+t.join('・'):'';ad.title=ad.textContent;}}else{b.textContent='';line.style.display='none';if(ad)ad.textContent='';}
+    b.style.display=b.textContent?'':'none';tmSync(row);
 }
 function fetchZip(ta){
     const row=ta.closest('.sort-item');if(!row)return;
@@ -1539,11 +1574,11 @@ function maybeAskPurpose(row){
     const t=document.createElement('div');t.className='pp-t';t.textContent='今回の目的を選んでください';bar.appendChild(t);
     getPurposes().forEach(p=>{
         const b=document.createElement('button');b.className='pp-chip';b.textContent=p;
-        b.onclick=()=>{sel.value=p;purposeTint(sel);sel.classList.remove('need');bar.classList.remove('open');saveData();flash(sel);};
+        b.onclick=()=>{sel.value=p;purposeTint(sel);sel.classList.remove('need');saveData();flash(sel);row.dataset.ppStage='time';tmStage(row);};
         bar.appendChild(b);
     });
     const sk=document.createElement('button');sk.className='pp-chip pp-skip';sk.textContent='選ばない';
-    sk.onclick=()=>{sel.classList.remove('need');bar.classList.remove('open');};
+    sk.onclick=()=>{sel.classList.remove('need');row.dataset.ppStage='time';tmStage(row);};
     bar.appendChild(sk);
     bar.classList.add('open');sel.classList.add('need');
 }
@@ -1553,8 +1588,8 @@ function ppSync(){
         const sel=row.querySelector('.purpose-sel'),bar=row.querySelector('.pp-bar');
         const ta=row.querySelector('.point-input'),fac=row.querySelector('.fac-input');
         if(!sel||!bar||!ta||!fac)return;
-        if(isPrefixOnly(ta.value)||!fac.value.trim()){row.dataset.ppDone='';bar.classList.remove('open');sel.classList.remove('need');}
-        else if(sel.value){bar.classList.remove('open');sel.classList.remove('need');}
+        if(isPrefixOnly(ta.value)||!fac.value.trim()){row.dataset.ppDone='';row.dataset.ppStage='';bar.classList.remove('open');sel.classList.remove('need');}
+        else if(sel.value&&row.dataset.ppStage!=='time'){bar.classList.remove('open');sel.classList.remove('need');}
     });
 }
 
@@ -1597,7 +1632,7 @@ function getCurrentRouteData(){
         const val=item.querySelector('.point-input').value;
         const sel=item.querySelector('.purpose-sel'),fac=item.querySelector('.fac-input');
         const p=sel?sel.value:'',f=fac?fac.value:'',m=fac&&fac.dataset.manual==='1'?1:0;
-        pts.push({p,f,m,d:item.dataset.done==='1'?1:0});
+        pts.push({p,f,m,d:item.dataset.done==='1'?1:0,t:item.dataset.tm||''});
         if(id==='start'){start=val;startP=p;startF=f;}
         else if(id==='end'){end=val;endP=p;endF=f;}
         else{waypoints.push(val);wpP.push(p);wpF.push(f);}
@@ -2056,7 +2091,7 @@ function loadData(){
     document.getElementById('zip-on').checked=s.zipOn!==false;
     const wps=(s.waypoints&&s.waypoints.length)?s.waypoints:[''];
     const pts=(Array.isArray(s.pts)&&s.pts.length===wps.length+2)?s.pts:[];
-    const ex=i=>{const p=pts[i];return p?{p:p.p||'',f:p.f||'',m:p.m?1:0,d:p.d?1:0}:{p:'',f:'',m:0,d:0};};
+    const ex=i=>{const p=pts[i];return p?{p:p.p||'',f:p.f||'',m:p.m?1:0,d:p.d?1:0,t:p.t||''}:{p:'',f:'',m:0,d:0,t:''};};
     const c=document.getElementById('all-points');
     c.appendChild(createPointRow('start','🔴 現在地',s.start||'',true,ex(0)));
     wps.forEach((v,i)=>{c.appendChild(createPointRow('wp-'+i,`📍 地点${String.fromCharCode(65+i)}`,v,false,ex(i+1)));});
