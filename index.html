@@ -129,7 +129,17 @@
         .nw-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 8px 8px}
         .nw-num{height:46px;background:#eaf2f8;color:#2c3e50;border:1px solid #aed6f1;border-radius:8px;font-weight:bold;font-size:1em;padding:0}
         .nw-num:active{background:#aed6f1}
-        .zip-line{display:none;margin:-2px 0 0}
+        .zip-line{display:none;margin:-2px 0 0;align-items:center;gap:8px;min-width:0}
+        .zip-addr{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.84em;color:#5d4a00;font-weight:bold}
+        .sort-item.done-pt{background:#d5d8dc!important;border-color:#aeb6bf!important;border-left-color:#aeb6bf!important;filter:grayscale(1);opacity:.55;box-shadow:none}
+        .mini-btn.mb-done{background:#27ae60;color:#fff;flex:1.2 1 auto}
+        .sort-item.done-pt .mb-done{background:#566573}
+        .doc-link{display:flex;gap:4px;margin-bottom:4px}
+        .doc-link .doc-open{flex:1;min-width:0}
+        .doc-link-add{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+        .doc-link-add input{height:38px!important;box-sizing:border-box;width:100%;padding:0 8px!important;font-size:.9em;border:1px solid #bbb;border-radius:6px;min-width:0}
+        .doc-link-add button{height:36px;border-radius:6px;font-weight:bold;background:#2980b9;color:#fff}
+        .doc-sec{font-size:.78em;font-weight:bold;color:#34495e;margin:8px 0 4px}
         .zip-badge{display:inline-block;background:#fff3cd;color:#5d4a00;border:1px solid #f1c40f;border-radius:6px;padding:2px 10px;font-size:.84em;font-weight:bold}
         .pc-set{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;align-items:center}
         .pc-set label{display:flex;align-items:center;gap:5px;font-size:.88em;font-weight:bold}
@@ -296,7 +306,7 @@
     </style>
 </head>
 <body>
-<header>営業ルートナビ（v4.5）</header>
+<header>営業ルートナビ（v4.6）</header>
 <!-- 認証バー -->
 <div class="auth-bar" id="auth-bar">
     <div id="auth-logged-out"><button class="auth-login-btn" onclick="firebaseLogin()">🔑 Googleでログイン（データ同期）</button></div>
@@ -395,7 +405,7 @@
 <script>
 // Firebase初期化
 let auth=null,db=null,currentUser=null,origSetItem=localStorage.setItem.bind(localStorage),origGetItem=localStorage.getItem.bind(localStorage),origRemoveItem=localStorage.removeItem.bind(localStorage);
-const SYNC_KEYS=['sales_route_v10','search_history_v1','fav_addresses_v1','route_history_v1','purpose_list_v1','saved_facilities_v1','fac_history_v1'];
+const SYNC_KEYS=['doc_links_v1','sales_route_v10','search_history_v1','fav_addresses_v1','route_history_v1','purpose_list_v1','saved_facilities_v1','fac_history_v1'];
 
 try{
     if(typeof firebase!=='undefined'){
@@ -491,7 +501,7 @@ async function syncBidirectional(){
                 try{
                     const localObj=JSON.parse(localVal);
                     const remoteObj=JSON.parse(remoteVal);
-                    if(key==='saved_facilities_v1'||key==='fac_history_v1'){
+                    if(key==='saved_facilities_v1'||key==='fac_history_v1'||key==='doc_links_v1'){
                         // 保存した施設 → 両端末の追加分を結合し、削除は削除記録で反映
                         const mergedStr=JSON.stringify(mergeFacObj(localObj,remoteObj));
                         origSetItem(key,mergedStr);
@@ -1041,7 +1051,7 @@ function buildAllPoints(){
     const container=document.getElementById('all-points');
     const data=getCurrentRouteData();
     container.innerHTML='';
-    const ex=i=>{const p=data.pts[i]||{};return{p:p.p||'',f:p.f||'',m:p.m?1:0};};
+    const ex=i=>{const p=data.pts[i]||{};return{p:p.p||'',f:p.f||'',m:p.m?1:0,d:p.d?1:0};};
     container.appendChild(createPointRow('start','🔴 現在地',data.start,true,ex(0)));
     data.waypoints.forEach((v,i)=>{container.appendChild(createPointRow('wp-'+i,`📍 地点${String.fromCharCode(65+i)}`,v,false,ex(i+1)));});
     container.appendChild(createPointRow('end','🟢 目的地',data.end,true,ex(data.waypoints.length+1)));
@@ -1055,6 +1065,7 @@ function createPointRow(id,label,value,isFixed,ex){
     div.className='input-group sort-item';
     div.dataset.pointId=id;
     div.draggable=true;
+    if(ex&&ex.d&&id!=='start'){div.dataset.done='1';div.classList.add('done-pt');}
     const isStart=id==='start';const isEnd=id==='end';const isWP=id.startsWith('wp-');
     const color=isStart?'#e74c3c':isEnd?'#27ae60':WP_COLORS[parseInt(id.split('-')[1])%WP_COLORS.length];
     div.style.borderLeft=`4px solid ${color}`;
@@ -1067,7 +1078,7 @@ function createPointRow(id,label,value,isFixed,ex){
             <select class="purpose-sel" title="作業目的" onchange="purposeTint(this);saveData()"></select>
             <textarea class="address-input point-input" data-point-id="${id}" placeholder="住所または施設名" oninput="saveData();townSuggest(this)" onfocus="prefixCaret(this);townSuggest(this)" onblur="resolvePlace(this);townBlur(this)" rows="1"></textarea>
         </div>
-        <div class="zip-line"><span class="zip-badge"></span></div>
+        <div class="zip-line"><span class="zip-badge" style="flex:none"></span><span class="zip-addr"></span></div>
         <div class="town-panel"></div>
         <div class="pt-btns pt-btns1">
             <button class="mini-btn mb-voice voice-btn" onclick="startVoiceFor(this.closest('.sort-item').querySelector('.point-input'),this)" title="住所を音声入力">🎤</button>
@@ -1076,6 +1087,7 @@ function createPointRow(id,label,value,isFixed,ex){
             <button class="mini-btn mb-search" onclick="toggleMenu(this,'addr')" title="地図で検索">検索</button>
             ${gpsBtn}
             ${deleteBtn}
+            ${isStart?'':`<button class="mini-btn mb-done" onclick="toggleDone(this)" title="この地点が完了したら押す">${(ex&&ex.d)?'↩戻す':'✔完了'}</button>`}
         </div>
         <div class="pt-row2">
             <input type="text" class="fac-input" placeholder="施設名・マンション名（自動取得／手入力）" oninput="onFacInput(this)" onblur="hideFacSug(this);setTimeout(()=>maybeAskPurpose(this.closest('.sort-item')),350)" autocomplete="off">
@@ -1381,9 +1393,21 @@ function wzNumStage(ta,title,okLabel,onNum,onDone){
 // ===== 郵便番号（住所から自動表示） =====
 function zipOn(){const e=document.getElementById('zip-on');return !e||e.checked;}
 function zipFromResult(r){const c=((r&&r.address_components)||[]).find(x=>x.types&&x.types.includes('postal_code'));return c?String(c.long_name||'').replace(/^〒/,''):'';}
+const ZIP_TOWNS={"464-0852":["青柳町"],"464-0094":["赤坂町"],"464-0019":["揚羽町"],"464-0811":["朝岡町"],"464-0029":["池上町"],"464-0067":["池下"],"464-0066":["池下町"],"464-0818":["池園町"],"464-0012":["猪高町猪子石猪々道"],"464-0824":["稲舟通"],"464-0026":["井上町"],"464-0850":["今池"],"464-0851":["今池南"],"464-0082":["上野"],"464-0075":["内山"],"464-0854":["大久手町"],"464-0833":["大島町"],"464-0837":["丘上町"],"464-0835":["御棚町"],"464-0816":["鏡池通"],"464-0841":["覚王山通"],"464-0041":["霞ケ丘"],"464-0002":["香流橋"],"464-0033":["鹿子町"],"464-0021":["鹿子殿"],"464-0086":["萱場"],"464-0806":["唐山町"],"464-0826":["川崎町"],"464-0831":["観月町"],"464-0077":["神田町"],"464-0836":["菊坂町"],"464-0083":["北千種"],"464-0016":["希望ケ丘"],"464-0004":["京命"],"464-0034":["清住町"],"464-0842":["桐林町"],"464-0037":["楠元町"],"464-0815":["幸川町"],"464-0061":["向陽"],"464-0062":["向陽町"],"464-0085":["古出来"],"464-0853":["小松町"],"464-0025":["桜が丘"],"464-0064":["山門町"],"464-0096":["下方町"],"464-0044":["自由ケ丘"],"464-0084":["松軒"],"464-0823":["松竹町"],"464-0013":["汁谷町"],"464-0046":["城山新町"],"464-0846":["城木町"],"464-0045":["城山町"],"464-0027":["新池町"],"464-0859":["新栄3丁目"],"464-0072":["振甫町"],"464-0003":["新西"],"464-0821":["末盛通"],"464-0087":["清明山"],"464-0812":["園山町"],"464-0073":["高見"],"464-0007":["竹越"],"464-0053":["田代町（岩谷）"],"464-0023":["田代町（鹿子殿）"],"464-0803":["田代町（瓶杁）"],"464-0051":["田代町（四観音道東）"],"464-0052":["田代町（四観音道西）"],"464-0054":["田代町（蝮ケ池上）"],"464-0827":["田代本通"],"464-0081":["谷口町"],"464-0858":["千種"],"464-0855":["千種通"],"464-0092":["茶屋が坂"],"464-0093":["茶屋坂通"],"464-0005":["千代が丘"],"464-0011":["千代田橋"],"464-0043":["月ケ丘"],"464-0056":["月見坂町"],"464-0871":["天白町植田"],"464-0095":["天満通"],"464-0028":["東明町"],"464-0031":["徳川山町"],"464-0074":["仲田"],"464-0017":["鍋屋上野町（汁谷）"],"464-0097":["鍋屋上野町（東脇）"],"464-0018":["鍋屋上野町（北山）"],"464-0845":["南明町"],"464-0813":["仁座町"],"464-0825":["西崎町"],"464-0063":["西山元町"],"464-0844":["日進通"],"464-0032":["猫洞通"],"464-0805":["萩岡町"],"464-0035":["橋本町"],"464-0857":["花田町"],"464-0848":["春岡"],"464-0847":["春岡通"],"464-0038":["春里町"],"464-0006":["光が丘"],"464-0001":["東千種台"],"464-0807":["東山通"],"464-0804":["東山元町"],"464-0834":["日岡町"],"464-0055":["姫池通"],"464-0039":["日和町"],"464-0856":["吹上"],"464-0015":["富士見台"],"464-0814":["不老町"],"464-0024":["平和が丘"],"464-0022":["平和公園"],"464-0057":["法王町"],"464-0076":["豊年町"],"464-0801":["星ケ丘"],"464-0802":["星が丘元町"],"464-0808":["星が丘山手"],"464-0822":["穂波町"],"464-0065":["堀割町"],"464-0036":["本山町"],"464-0843":["丸山町"],"464-0014":["御影町"],"464-0817":["見附町"],"464-0042":["南ケ丘"],"464-0008":["宮根台"],"464-0091":["宮の腰町"],"464-0832":["山添町"],"464-0819":["四谷通"],"464-0071":["若水"]};
+function toggleDone(btn){
+    const row=btn.closest('.sort-item');if(!row)return;
+    const on=row.dataset.done!=='1';
+    if(on){row.dataset.done='1';row.classList.add('done-pt');}else{delete row.dataset.done;row.classList.remove('done-pt');}
+    btn.textContent=on?'↩戻す':'✔完了';
+    saveData();showToast(on?'完了にしました（グレー表示）':'完了を取り消しました');
+}
+function isDoneAddr(a){
+    return [...document.querySelectorAll('#all-points .sort-item')].some(r=>r.dataset.done==='1'&&r.querySelector('.point-input').value.trim()===String(a||'').trim());
+}
 function zipSet(row,z){
     const line=row.querySelector('.zip-line'),b=row.querySelector('.zip-badge');if(!line||!b)return;
-    if(z&&zipOn()){b.textContent='〒'+z;line.style.display='block';}else{b.textContent='';line.style.display='none';}
+    const ad=row.querySelector('.zip-addr');
+    if(z&&zipOn()){b.textContent='〒'+z;line.style.display='flex';if(ad){const t=ZIP_TOWNS[z];ad.textContent=t?'千種区'+t.join('・'):'';ad.title=ad.textContent;}}else{b.textContent='';line.style.display='none';if(ad)ad.textContent='';}
 }
 function fetchZip(ta){
     const row=ta.closest('.sort-item');if(!row)return;
@@ -1426,6 +1450,23 @@ async function docsLoadUser(){
 async function docPut(rec){const db=await docDB();await new Promise((res,rej)=>{const tx=db.transaction('docs','readwrite');tx.objectStore('docs').put(rec);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
 async function docDelDb(id){const db=await docDB();await new Promise((res,rej)=>{const tx=db.transaction('docs','readwrite');tx.objectStore('docs').delete(id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
 function toggleDocPanel(){const p=document.getElementById('doc-panel');p.classList.toggle('open');if(p.classList.contains('open'))renderDocPanel();}
+const BUILTIN_LINKS=[['🗺️ Googleマップ','https://www.google.com/maps'],['🔎 Yahoo!マップ','https://map.yahoo.co.jp/'],['✉️ 郵便番号検索（日本郵便）','https://www.post.japanpost.jp/zipcode/'],['🏛️ 千種区役所','https://www.city.nagoya.jp/chikusa/']];
+function addLink(btn){
+    const box=btn.closest('.doc-link-add');
+    const n=box.querySelector('.dl-name').value.trim();let u=box.querySelector('.dl-url').value.trim();
+    if(!u){showToast('URLを入力してください');return;}
+    if(!/^https?:\/\//i.test(u))u='https://'+u;
+    const o=getFacObj('doc_links_v1');
+    if(o.items.some(it=>facKey(it.n,it.a)===facKey(n||u,u))){showToast('すでに保存済みです');return;}
+    o.items.unshift({n:n||u.replace(/^https?:\/\//,''),a:u,t:Date.now()});
+    putFacObj(o,'doc_links_v1');renderDocPanel();showToast('リンクを保存しました');
+}
+function deleteLink(n,u){
+    if(!confirm('「'+n+'」を削除しますか？'))return;
+    const o=getFacObj('doc_links_v1'),k=facKey(n,u);
+    o.items=o.items.filter(it=>facKey(it.n,it.a)!==k);o.dels[k]=Date.now();
+    putFacObj(o,'doc_links_v1');renderDocPanel();
+}
 function renderDocPanel(){
     const p=document.getElementById('doc-panel');if(!p)return;
     p.innerHTML='';
@@ -1439,10 +1480,24 @@ function renderDocPanel(){
     };
     BUILTIN_DOCS.forEach(d=>mk(d.id,d.name,'標準の資料・タップで別タブに表示',false));
     userDocs.forEach(d=>mk(d.id,d.name,'追加した資料（この端末に保存）',true));
+    const sec=document.createElement('div');sec.className='doc-sec';sec.textContent='🔗 リンク（タップで別タブに表示）';p.appendChild(sec);
+    const lk=(n,u,del)=>{
+        const row=document.createElement('div');row.className='doc-item doc-link';
+        const b=document.createElement('button');b.className='doc-open';b.textContent=n;
+        const sm=document.createElement('small');sm.textContent=u.replace(/^https?:\/\//,'');b.appendChild(sm);
+        b.onclick=()=>window.open(u,'_blank','noopener');row.appendChild(b);
+        if(del){const d=document.createElement('button');d.className='doc-del';d.textContent='🗑';d.title='このリンクを削除';d.onclick=()=>deleteLink(n,u);row.appendChild(d);}
+        p.appendChild(row);
+    };
+    BUILTIN_LINKS.forEach(l=>lk(l[0],l[1],false));
+    getFacObj('doc_links_v1').items.forEach(it=>lk(it.n,it.a,true));
+    const la=document.createElement('div');la.className='doc-link-add';
+    la.innerHTML='<input type="text" class="dl-name" placeholder="リンクの名前（例：郵便番号検索）"><input type="url" class="dl-url" placeholder="URL（https://…）"><button type="button" onclick="addLink(this)">＋ リンクを追加</button>';
+    p.appendChild(la);
     const add=document.createElement('button');add.className='doc-add';add.textContent='＋ 資料を追加（画像・PDF）';
     add.onclick=()=>document.getElementById('doc-file').click();p.appendChild(add);
     const f=document.createElement('input');f.type='file';f.id='doc-file';f.accept='image/*,application/pdf';f.multiple=true;f.className='hidden-file-input';f.onchange=addDocFiles;p.appendChild(f);
-    const nt=document.createElement('div');nt.className='doc-note';nt.textContent='※ 追加した資料は、追加したスマホ／パソコンの中にだけ保存されます';p.appendChild(nt);
+    const nt=document.createElement('div');nt.className='doc-note';nt.textContent='※ 追加した資料（画像・PDF）は、追加した端末の中にだけ保存されます。リンクはログイン中なら他の端末にも同期されます';p.appendChild(nt);
 }
 async function addDocFiles(ev){
     const files=[...(ev.target.files||[])];ev.target.value='';
@@ -1542,7 +1597,7 @@ function getCurrentRouteData(){
         const val=item.querySelector('.point-input').value;
         const sel=item.querySelector('.purpose-sel'),fac=item.querySelector('.fac-input');
         const p=sel?sel.value:'',f=fac?fac.value:'',m=fac&&fac.dataset.manual==='1'?1:0;
-        pts.push({p,f,m});
+        pts.push({p,f,m,d:item.dataset.done==='1'?1:0});
         if(id==='start'){start=val;startP=p;startF=f;}
         else if(id==='end'){end=val;endP=p;endF=f;}
         else{waypoints.push(val);wpP.push(p);wpF.push(f);}
@@ -1924,7 +1979,7 @@ function visitListHTML(){
     if(!routePts.length)return'';
     let v='<div style="margin-bottom:10px"><div style="font-weight:bold;font-size:.85em;margin-bottom:4px">📋 訪問先</div>';
     routePts.forEach(p=>{
-        v+=`<div style="font-size:.85em;padding:3px 0;border-bottom:1px solid #eee"><span style="color:${p.color};font-weight:bold">${p.short}</span> ${p.purpose?`<span style="background:#2c3e50;color:#fff;border-radius:4px;padding:1px 6px;font-size:.85em">${esc(p.purpose)}</span> `:''}${esc(p.addr)}${(zipOn()&&p.zip)?` <span style="color:#7f6000;font-size:.9em">〒${esc(p.zip)}</span>`:''}${p.fac?`<div style="color:#8e44ad;font-size:.9em">🏢 ${esc(p.fac)}</div>`:''}</div>`;
+        v+=`<div style="font-size:.85em;padding:3px 0;border-bottom:1px solid #eee${isDoneAddr(p.addr)?';opacity:.4;filter:grayscale(1)':''}"><span style="color:${p.color};font-weight:bold">${p.short}</span> ${p.purpose?`<span style="background:#2c3e50;color:#fff;border-radius:4px;padding:1px 6px;font-size:.85em">${esc(p.purpose)}</span> `:''}${esc(p.addr)}${(zipOn()&&p.zip)?` <span style="color:#7f6000;font-size:.9em">〒${esc(p.zip)}</span>`:''}${p.fac?`<div style="color:#8e44ad;font-size:.9em">🏢 ${esc(p.fac)}</div>`:''}</div>`;
     });
     return v+'</div>';
 }
@@ -2001,7 +2056,7 @@ function loadData(){
     document.getElementById('zip-on').checked=s.zipOn!==false;
     const wps=(s.waypoints&&s.waypoints.length)?s.waypoints:[''];
     const pts=(Array.isArray(s.pts)&&s.pts.length===wps.length+2)?s.pts:[];
-    const ex=i=>{const p=pts[i];return p?{p:p.p||'',f:p.f||'',m:p.m?1:0}:{p:'',f:'',m:0};};
+    const ex=i=>{const p=pts[i];return p?{p:p.p||'',f:p.f||'',m:p.m?1:0,d:p.d?1:0}:{p:'',f:'',m:0,d:0};};
     const c=document.getElementById('all-points');
     c.appendChild(createPointRow('start','🔴 現在地',s.start||'',true,ex(0)));
     wps.forEach((v,i)=>{c.appendChild(createPointRow('wp-'+i,`📍 地点${String.fromCharCode(65+i)}`,v,false,ex(i+1)));});
