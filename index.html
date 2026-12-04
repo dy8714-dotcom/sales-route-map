@@ -142,6 +142,15 @@
         .tm-badge{display:none;margin-left:auto;flex:none;border-radius:6px;padding:2px 10px;font-size:.84em;font-weight:bold;color:#fff;background:#16a085;cursor:pointer}
         .tm-badge.tm-AM{background:#e67e22}.tm-badge.tm-PM1{background:#2980b9}.tm-badge.tm-PM2{background:#8e44ad}.tm-badge.tm-all{background:#7f8c8d}
         .pp-chip.pp-tm{min-width:64px}
+        .wp-count{display:none;background:#eaf4fc;border:2px solid #3498db;border-radius:10px;padding:8px;margin-top:8px}
+        .wp-count.open{display:block}
+        .wp-count .wc-t{font-size:.85em;font-weight:bold;color:#2c3e50;margin-bottom:6px}
+        .wp-count .wc-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+        .wp-count .wc-g button{height:48px;font-size:1.3em;font-weight:bold;background:#3498db;color:#fff;border-radius:8px}
+        .wp-count .wc-x{width:100%;margin-top:6px;height:36px;background:#ecf0f1;color:#555;border-radius:8px}
+        .newroute-btn{background:#c0392b;color:#fff;width:100%;font-weight:bold;margin-top:8px;padding:12px;font-size:.95em;border-radius:8px}
+        .iw-zoom{display:inline-block;margin-top:6px;padding:5px 10px;background:#27ae60;color:#fff;border-radius:6px;cursor:pointer;font-weight:bold}
+        .pk-x{text-decoration:line-through;color:#999}
         #re-btn:disabled{background:#bdc3c7!important;color:#fff;opacity:.9}
         .doc-btn{overflow:hidden;text-overflow:ellipsis}
         .doc-pin{flex:none;width:42px;background:#ecf0f1;border-radius:6px;font-size:1em}
@@ -319,7 +328,7 @@
     </style>
 </head>
 <body>
-<header>営業ルートナビ（v4.8）</header>
+<header>営業ルートナビ（v4.9）</header>
 <!-- 認証バー -->
 <div class="auth-bar" id="auth-bar">
     <div id="auth-logged-out"><button class="auth-login-btn" onclick="firebaseLogin()">🔑 Googleでログイン（データ同期）</button></div>
@@ -382,7 +391,9 @@
         <div class="purpose-err" id="purpose-err"></div>
     </div>
     <div id="all-points" class="sortable-container"></div>
-    <button class="primary-btn" onclick="addWP()">＋ 経由地を追加</button>
+    <button class="primary-btn" id="add-wp-btn" onclick="toggleWpCount()">＋ 経由地を追加</button>
+    <div class="wp-count" id="wp-count"><div class="wc-t">いくつ追加しますか？（押した数だけ地点が増えます）</div><div class="wc-g"><button onclick="addWPs(1)">1</button><button onclick="addWPs(2)">2</button><button onclick="addWPs(3)">3</button><button onclick="addWPs(4)">4</button><button onclick="addWPs(5)">5</button><button onclick="addWPs(6)">6</button><button onclick="addWPs(7)">7</button><button onclick="addWPs(8)">8</button></div><button class="wc-x" onclick="toggleWpCount(false)">閉じる</button></div>
+    <button class="newroute-btn" id="newroute-btn" onclick="newRoute()">🆕 新規ルート（地点A以降を全部消す）</button>
 
     <div class="option-group">
         <div style="margin-bottom:8px;display:flex;align-items:center;gap:10px"><span class="input-label" style="width:auto">移動手段:</span><select id="travel-mode" onchange="saveData()"><option value="DRIVING">自動車</option><option value="WALKING">徒歩</option><option value="BICYCLING">自転車</option><option value="TRANSIT">電車・バス</option></select></div>
@@ -392,7 +403,7 @@
         <div style="margin-top:6px"><label><input type="checkbox" id="show-parking" onchange="toggleParking()"> 周辺駐車場を表示する(3点)</label></div>
         <div class="opt-line"><label><input type="checkbox" id="pfx-on" checked onchange="prefixToggled()"> 地点A以降の先頭に入れる文字</label><input type="text" id="pfx-text" value="千種区" placeholder="例：千種区" oninput="prefixTextChanged()" autocomplete="off"></div>
         <div style="margin-top:6px"><label><input type="checkbox" id="town-mode" checked onchange="saveData();townCloseAll()"> 町名検索モード（千種区）</label></div>
-        <div class="opt-line"><label>番地・号の入力方法</label><select id="num-mode" onchange="saveData()"><option value="select">選択肢（1〜50）</option><option value="type">自分で入力のみ</option></select></div>
+        <div class="opt-line"><label>番地・号の入力方法</label><select id="num-mode" onchange="saveData()"><option value="select">選択肢（1〜99）</option><option value="type">自分で入力のみ</option></select></div>
         <div style="margin-top:6px"><label><input type="checkbox" id="zip-on" checked onchange="zipToggled()"> 郵便番号も表示する</label></div>
         <div class="pc-set" id="pc-set"></div>
     </div>
@@ -656,7 +667,9 @@ const FAC_HIST_KEY='fac_history_v1';
 const DEFAULT_PURPOSES=['開栓','閉栓','導管','他'];
 // マーカー色パレット（経由地用）
 const WP_COLORS=['#e74c3c','#9b59b6','#e67e22','#1abc9c','#f39c12','#2ecc71','#d35400','#8e44ad'];
-const CIRC=['①','②','③'];
+const CIRC=['①','②','③','④','⑤','⑥','⑦','⑧'];
+const PK_BAD=[[/akippa|アキッパ|あきっぱ/i,'akippa'],[/月極|月ぎめ|月決め|月ぎ|マンスリー/,'月極']];
+function pkExcl(name,vic){const s=(name||'')+' '+(vic||'');for(const [re,l] of PK_BAD)if(re.test(s))return l;return'';}
 // 方向矢印の設定（幅・高さ・マーカー中心からの開始距離・矢印を出す最小距離m）
 const ARROW_W=26,ARROW_H=16,ARROW_R=21,ARROW_MIN_M=5;
 
@@ -1403,7 +1416,7 @@ function wzNumStage(ta,title,okLabel,onNum,onDone){
     p.appendChild(top);p.appendChild(row);
     if(mode==='select'){
         const g=document.createElement('div');g.className='nw-grid';
-        for(let n=1;n<=50;n++){
+        for(let n=1;n<=99;n++){
             const b=document.createElement('button');b.className='nw-num';b.textContent=n;b.onclick=()=>onNum(String(n));g.appendChild(b);
         }
         p.appendChild(g);
@@ -1707,6 +1720,33 @@ function reNumberPoints(){
     });
 }
 
+function toggleWpCount(open){
+    const e=document.getElementById('wp-count');if(!e)return;
+    const o=(open===undefined)?!e.classList.contains('open'):!!open;
+    e.classList.toggle('open',o);
+}
+function addWPs(n){
+    n=Math.max(1,Math.min(8,parseInt(n,10)||1));
+    for(let i=0;i<n;i++)addWP();
+    toggleWpCount(false);
+    const rows=[...document.querySelectorAll('#all-points .sort-item[data-point-id^="wp-"]')];
+    const first=rows[rows.length-n];if(first&&first.scrollIntoView)try{first.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}
+    showToast(n+'個の地点を追加しました');
+}
+function newRoute(){
+    const rows=[...document.querySelectorAll('#all-points .sort-item[data-point-id^="wp-"]')];
+    if(!rows.length){showToast('消す経由地はありません');return;}
+    if(!confirm('現在地と目的地は残して、地点A以降の '+rows.length+' 件をすべて消します。よろしいですか？'))return;
+    rows.forEach(r=>r.remove());
+    routeMode='';try{updateReBtn();}catch(e){}
+    reNumberPoints();saveData();
+    showToast('新規ルートにしました（地点A以降を消去）');
+}
+function zoomToPt(lat,lng){
+    if(typeof map==='undefined'||!map||!isFinite(lat)||!isFinite(lng))return;
+    map.panTo({lat:lat,lng:lng});map.setZoom(18);
+}
+function ptLL(pos){if(!pos)return'';const la=typeof pos.lat==='function'?pos.lat():pos.lat,ln=typeof pos.lng==='function'?pos.lng():pos.lng;return isFinite(la)?`<br><a class="iw-zoom" onclick="zoomToPt(${la},${ln})">🔍 この地点をズーム</a>`:'';}
 function addWP(v=''){
     const container=document.getElementById('all-points');
     const endRow=container.querySelector('[data-point-id="end"]');
@@ -2005,10 +2045,10 @@ function updateDoneMarkers(){
         p.mk.setIcon({path:google.maps.SymbolPath.CIRCLE,fillColor:dn?'#7f8c8d':p.color,fillOpacity:dn?.9:1,strokeColor:'white',strokeWeight:3,scale:p.msc||18});}catch(e){}
     });
 }
-function addMk(pos,label,color,addr,scale){const m=new google.maps.Marker({position:pos,map,label:{text:label,color:"white",fontWeight:"bold",fontSize:"14px"},icon:{path:google.maps.SymbolPath.CIRCLE,fillColor:color,fillOpacity:1,strokeColor:"white",strokeWeight:3,scale:scale||18}});m.addListener('click',()=>{infoWin.setContent(`<div><strong>${label}</strong><br>${esc(addr)}<br><a style="color:#3498db;cursor:pointer" onclick="window.open('https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}','_blank')">Googleマップで表示</a></div>`);infoWin.open(map,m);});markers.push(m);return m;}
+function addMk(pos,label,color,addr,scale){const m=new google.maps.Marker({position:pos,map,label:{text:label,color:"white",fontWeight:"bold",fontSize:"14px"},icon:{path:google.maps.SymbolPath.CIRCLE,fillColor:color,fillOpacity:1,strokeColor:"white",strokeWeight:3,scale:scale||18}});m.addListener('click',()=>{infoWin.setContent(`<div><strong>${label}</strong><br>${esc(addr)}<br><a style="color:#3498db;cursor:pointer" onclick="window.open('https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}','_blank')">Googleマップで表示</a>${ptLL(pos)}</div>`);infoWin.open(map,m);});markers.push(m);return m;}
 
 // === 周辺駐車場（各地点から近い順に3件・直線距離・参考情報） ===
-function updatePS(s,c){const e=document.getElementById('parking-status');e.classList.add('active');if(s==="searching"){e.innerHTML="🔍 駐車場検索中...";e.style.color="#e67e22";}else{e.innerHTML=c>0?`🅿️ 周辺駐車場 ${c}件（各地点3件まで）`:"⚠️ 駐車場が見つかりません";e.style.color=c>0?"#27ae60":"#e74c3c";setTimeout(()=>e.style.color="#7f8c8d",3000);}}
+function updatePS(s,c,xn){const e=document.getElementById('parking-status');e.classList.add('active');if(s==="searching"){e.innerHTML="🔍 駐車場検索中...";e.style.color="#e67e22";}else{e.innerHTML=c>0?`🅿️ 周辺駐車場 ${c}件（各地点3件まで）${xn?' ／ ✕'+xn+'件(akippa・月極)':''}`:"⚠️ 駐車場が見つかりません";e.style.color=c>0?"#27ae60":"#e74c3c";setTimeout(()=>e.style.color="#7f8c8d",3000);}}
 function clearParking(){
     parkToken++;
     parkingMarkers.forEach(m=>m.setMap(null));parkingMarkers=[];
@@ -2022,14 +2062,17 @@ function searchNearbyParking(loc){
             const a=s1===OK&&r1?r1:[];
             svc.nearbySearch({location:loc,rankBy:RB,keyword:'駐車場'},(r2,s2)=>{
                 const b=s2===OK&&r2?r2:[];
-                const seen=new Set(),out=[];
+                const seen=new Set(),cand=[];
                 a.concat(b).forEach(p=>{
                     if(!p||!p.geometry||seen.has(p.place_id))return;seen.add(p.place_id);
                     const d=distM(loc,p.geometry.location);
-                    if(d<=1000)out.push({name:p.name||'駐車場',vicinity:p.vicinity||'',pos:p.geometry.location,d,pid:p.place_id||''});
+                    if(d<=1000)cand.push({name:p.name||'駐車場',vicinity:p.vicinity||'',pos:p.geometry.location,d,pid:p.place_id||'',excl:pkExcl(p.name,'')});
                 });
-                out.sort((x,y)=>x.d-y.d);
-                resolve(out.slice(0,3));
+                cand.sort((x,y)=>x.d-y.d);
+                // 近い順に、使える駐車場が3件そろうまで拾う（akippa・月極は✕付きで残す）
+                const out=[];let ok=0;
+                for(const c of cand){if(ok>=3||out.length>=8)break;out.push(c);if(!c.excl)ok++;}
+                resolve(out);
             });
         });
     });
@@ -2042,8 +2085,9 @@ async function showParking(pts){
     const results=await Promise.all(pts.map(p=>p.loc?searchNearbyParking(p.loc):Promise.resolve([])));
     if(token!==parkToken)return;
     let total=0;
-    results.forEach((list,i)=>{total+=list.length;list.forEach((pk,k)=>addParkingMarker(pts[i],pk,k));});
-    updatePS('done',total);
+    let xn=0;
+    results.forEach((list,i)=>{list.forEach((pk,k)=>{if(pk.excl)xn++;else total++;addParkingMarker(pts[i],pk,k);});});
+    updatePS('done',total,xn);
     renderParkingInfo(pts,results);
 }
 function parkUrls(pk){
@@ -2056,14 +2100,19 @@ function parkUrls(pk){
     };
 }
 function addParkingMarker(pt,pk,k){
-    const m=new google.maps.Marker({map,position:pk.pos,label:{text:pt.short+CIRC[k],color:'white',fontSize:'11px',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,fillColor:pt.color,fillOpacity:.95,scale:13,strokeColor:'white',strokeWeight:2}});
-    m.addListener('click',()=>{const u=parkUrls(pk);infoWin.setContent(`<div style="min-width:200px"><strong>🅿️ ${pt.short}${CIRC[k]} ${esc(pk.name)}</strong><br>${esc(pk.vicinity)}<br>${fmtD(pk.d)}（直線距離・参考）<div class="pk-links"><a href="${u.nav}" target="_blank">🧭 ここへ案内</a><a class="pk-sub" href="${u.view}" target="_blank">📍 Googleマップで表示</a></div></div>`);infoWin.open(map,m);});
+    const bad=!!pk.excl;
+    const m=new google.maps.Marker({map,position:pk.pos,label:{text:pt.short+CIRC[k],color:'white',fontSize:'11px',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,fillColor:bad?'#95a5a6':pt.color,fillOpacity:bad?.8:.95,scale:13,strokeColor:'white',strokeWeight:2}});
+    if(bad){
+        const x=new google.maps.Marker({map,position:pk.pos,clickable:false,zIndex:9999,icon:{path:'M -11,-11 L 11,11 M 11,-11 L -11,11',strokeColor:'#c0392b',strokeWeight:4,strokeOpacity:1,scale:1}});
+        parkingMarkers.push(x);
+    }
+    m.addListener('click',()=>{const u=parkUrls(pk);infoWin.setContent(`<div style="min-width:200px"><strong>${bad?'❌':'🅿️'} ${pt.short}${CIRC[k]} ${esc(pk.name)}</strong><br>${esc(pk.vicinity)}<br>${bad?'<span style="color:#c0392b;font-weight:bold">'+esc(pk.excl)+'のため対象外</span><br>':''}${fmtD(pk.d)}（直線距離・参考）<div class="pk-links"><a href="${u.nav}" target="_blank">🧭 ここへ案内</a><a class="pk-sub" href="${u.view}" target="_blank">📍 Googleマップで表示</a></div>${ptLL(pk.pos)}</div>`);infoWin.open(map,m);});
     parkingMarkers.push(m);
 }
 function renderParkingInfo(pts,results){
     const el=document.getElementById('parking-info');if(!el)return;
     let h='<div style="font-weight:bold;margin:10px 0 4px">🅿️ 周辺駐車場（参考・直線距離）</div>',any=false;
-    results.forEach((list,i)=>{list.forEach((pk,k)=>{any=true;h+=`<div style="font-size:.85em;padding:2px 0"><span style="color:${pts[i].color};font-weight:bold">${pts[i].short}${CIRC[k]}</span> ${esc(pk.name)} <span style="color:#7f8c8d">${fmtD(pk.d)}</span><a class="pk-nav" href="${parkUrls(pk).nav}" target="_blank">🧭案内</a></div>`;});});
+    results.forEach((list,i)=>{list.forEach((pk,k)=>{any=true;h+=`<div style="font-size:.85em;padding:2px 0"><span style="color:${pk.excl?'#c0392b':pts[i].color};font-weight:bold">${pk.excl?'✕ ':''}${pts[i].short}${CIRC[k]}</span> <span class="${pk.excl?'pk-x':''}">${esc(pk.name)}</span>${pk.excl?' <span style="color:#c0392b;font-size:.85em">('+esc(pk.excl)+'・対象外)</span>':''} <span style="color:#7f8c8d">${fmtD(pk.d)}</span><a class="pk-nav" href="${parkUrls(pk).nav}" target="_blank">🧭案内</a></div>`;});});
     if(!any)h+='<div style="font-size:.85em;color:#999">見つかりませんでした</div>';
     el.innerHTML=h;
 }
