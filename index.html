@@ -140,6 +140,14 @@
         .doc-link-add input{height:38px!important;box-sizing:border-box;width:100%;padding:0 8px!important;font-size:.9em;border:1px solid #bbb;border-radius:6px;min-width:0;flex:none}
         .doc-link-add button{height:36px;flex:none;border-radius:6px;font-weight:bold;background:#2980b9;color:#fff}
         .tm-badge{display:none;margin-left:auto;flex:none;border-radius:6px;padding:2px 10px;font-size:.84em;font-weight:bold;color:#fff;background:#16a085;cursor:pointer}
+        .tm-badge.tm-spec{background:#34495e}
+        .pp-chip.pp-on{background:#f1c40f}
+        .nb-zoom{flex:none;height:32px;padding:0 10px;font-size:.8em;border-radius:8px;background:#27ae60;color:#fff;font-weight:bold;white-space:nowrap}
+        .nb-zoom.back{background:#e67e22}
+        .nb-apps{margin-top:6px;border:1px solid #ccc;border-radius:8px;overflow:hidden}
+        .nb-apps div{padding:10px 12px;border-bottom:1px solid #eee;cursor:pointer;font-size:.9em}
+        .nb-apps div:last-child{border-bottom:none}
+        .nb-apps .t{font-size:.75em;color:#7f8c8d;cursor:default}
         .tm-badge.tm-AM{background:#e67e22}.tm-badge.tm-PM1{background:#2980b9}.tm-badge.tm-PM2{background:#8e44ad}.tm-badge.tm-all{background:#7f8c8d}
         .pp-chip.pp-tm{min-width:64px}
         .pt-row2{position:relative}
@@ -373,7 +381,7 @@
     </style>
 </head>
 <body>
-<header>営業ルートナビ（v5.0）</header>
+<header>営業ルートナビ（v5.1）</header>
 <!-- 認証バー -->
 <div class="auth-bar" id="auth-bar">
     <div id="auth-logged-out"><button class="auth-login-btn" onclick="firebaseLogin()">🔑 Googleでログイン（データ同期）</button></div>
@@ -1160,7 +1168,7 @@ function createPointRow(id,label,value,isFixed,ex){
         <div class="pt-row1">
             <span class="drag-handle" title="ドラッグで順番入替">⇅</span>
             <span class="input-label" style="color:${color}">${label}</span>
-            <select class="purpose-sel" title="作業目的" onchange="purposeTint(this);saveData()"></select>
+            <select class="purpose-sel" title="作業目的" onchange="purposeTint(this);saveData()" ${isWP?'onmousedown="purposeTap(event,this)" ontouchstart="purposeTap(event,this)"':''}></select>
             <textarea class="address-input point-input" data-point-id="${id}" placeholder="住所または施設名" oninput="saveData();townSuggest(this)" onfocus="prefixCaret(this);townSuggest(this)" onblur="resolvePlace(this);townBlur(this)" rows="1"></textarea>
         </div>
         <div class="zip-line"><span class="zip-badge" style="flex:none"></span><span class="zip-addr"></span><span class="tm-badge" onclick="tmAsk(this.closest('.sort-item'))" title="訪問時刻（タップで変更）"></span></div>
@@ -1495,12 +1503,13 @@ function toggleDone(btn){
 function isDoneAddr(a){
     return [...document.querySelectorAll('#all-points .sort-item')].some(r=>r.dataset.done==='1'&&r.querySelector('.point-input').value.trim()===String(a||'').trim());
 }
+function tmKey(t){return !t?'':(['AM','PM1','PM2','9-17'].includes(t)?t:'指定');}
 const TM_LABEL={AM:'AM',PM1:'PM1',PM2:'PM2','9-17':'9-17'};
 function tmSync(row){
     const line=row.querySelector('.zip-line'),b=row.querySelector('.zip-badge'),t=row.querySelector('.tm-badge');if(!line||!t)return;
     const tm=timeOn(row)?(row.dataset.tm||''):'';
     if(b)b.style.display=b.textContent?'':'none';
-    t.textContent=TM_LABEL[tm]||'';t.className='tm-badge'+(tm?' tm-'+(tm==='9-17'?'all':tm):'');t.style.display=tm?'inline-block':'none';
+    t.textContent=TM_LABEL[tm]||tm||'';t.className='tm-badge'+(tm?' tm-'+(['AM','PM1','PM2'].includes(tm)?tm:(tm==='9-17'?'all':'spec')):'');t.style.display=tm?'inline-block':'none';
     if(tm||(b&&b.textContent))line.style.display='flex';else line.style.display='none';
 }
 function tmSet(row,tm){
@@ -1515,14 +1524,43 @@ function tmStage(row){
     const bar=row.querySelector('.pp-bar'),sel=row.querySelector('.purpose-sel');if(!bar)return;
     bar.innerHTML='';
     const t=document.createElement('div');t.className='pp-t';t.textContent='訪問する時刻を選んでください';bar.appendChild(t);
-    const sk=document.createElement('button');sk.className='pp-chip pp-skip pp-tm';sk.textContent='選ばない';sk.title='9-17';
-    const done=v=>{tmSet(row,v);row.dataset.ppStage='';bar.classList.remove('open');if(sel)sel.classList.remove('need');};
-    sk.onclick=()=>done('9-17');bar.appendChild(sk);
+    const done=v=>{tmSet(row,v);row.dataset.ppStage='';row.dataset.ppForce='';bar.classList.remove('open');if(sel)sel.classList.remove('need');};
     [['AM','午前'],['PM1','13-15'],['PM2','15-17']].forEach(([v,s])=>{
         const b=document.createElement('button');b.className='pp-chip pp-tm';b.innerHTML=v+'<small style="font-weight:normal;font-size:.7em;margin-left:4px">'+s+'</small>';
         b.onclick=()=>done(v);bar.appendChild(b);
     });
+    const a=document.createElement('button');a.className='pp-chip pp-tm';a.textContent='9-17';a.onclick=()=>done('9-17');bar.appendChild(a);
+    const sp=document.createElement('button');sp.className='pp-chip pp-tm pp-spec';sp.textContent='時間指定';sp.onclick=()=>tmSpec(row,done);bar.appendChild(sp);
+    const no=document.createElement('button');no.className='pp-chip pp-skip pp-tm pp-none';no.textContent='なし';no.onclick=()=>done('');bar.appendChild(no);
     bar.classList.add('open');
+}
+function tmSpec(row,done){
+    const bar=row.querySelector('.pp-bar');if(!bar)return;
+    const s={st:0,h1:0,m1:0,h2:0};
+    const pad=n=>n<10?'0'+n:''+n;
+    const render=()=>{
+        bar.innerHTML='';
+        const t=document.createElement('div');t.className='pp-t';
+        t.textContent=s.st===0?'開始：時を選んでください（9〜19）':s.st===1?'開始 '+s.h1+'時：分を選んでください':s.st===2?'開始 '+s.h1+':'+pad(s.m1)+' ／ 終了：時を選んでください':'終了 '+s.h2+'時：分を選んでください';
+        bar.appendChild(t);
+        const g=document.createElement('div');g.className='rp-g';g.style.width='100%';
+        if(s.st===1||s.st===3){g.style.gridTemplateColumns='repeat(4,1fr)';
+            [0,30,15,45].forEach(m=>{const b=document.createElement('button');b.textContent=pad(m);b.onclick=()=>{
+                if(s.st===1){s.m1=m;s.st=2;render();}
+                else{
+                    if(s.h2*60+m<=s.h1*60+s.m1){showToast('終了は開始より後の時刻にしてください');return;}
+                    done(s.h1+':'+pad(s.m1)+'-'+s.h2+':'+pad(m));
+                }};g.appendChild(b);});
+        }else{
+            for(let i=(s.st===2?s.h1:9);i<=19;i++){const b=document.createElement('button');b.textContent=String(i);b.onclick=()=>{if(s.st===0){s.h1=i;s.st=1;}else{s.h2=i;s.st=3;}render();};g.appendChild(b);}
+        }
+        bar.appendChild(g);
+        const acts=document.createElement('div');acts.className='rp-acts';acts.style.width='100%';
+        const r=document.createElement('button');r.textContent='やり直し';r.onclick=()=>{s.st=0;render();};acts.appendChild(r);
+        const c=document.createElement('button');c.textContent='戻る';c.onclick=()=>tmStage(row);acts.appendChild(c);
+        bar.appendChild(acts);bar.classList.add('open');
+    };
+    render();
 }
 function zipSet(row,z){
     const line=row.querySelector('.zip-line'),b=row.querySelector('.zip-badge');if(!line||!b)return;
@@ -1731,11 +1769,24 @@ function maybeAskPurpose(row){
     if(!sel||!bar||!ta||!fac)return;
     {const pid=row.dataset.pointId;if(pid==='start'||pid==='end')return;}
     if(isPrefixOnly(ta.value)||!fac.value.trim()||sel.value||row.dataset.ppDone==='1')return;
-    row.dataset.ppDone='1';
+    purposeBar(row);
+}
+function purposeTap(ev,sel){
+    if(ev&&ev.preventDefault)ev.preventDefault();
+    const row=sel.closest('.sort-item');if(!row)return;
+    if(Date.now()-(row._pt||0)<500)return;row._pt=Date.now();
+    const bar=row.querySelector('.pp-bar');if(!bar)return;
+    if(bar.classList.contains('open')&&row.dataset.ppStage!=='time'){bar.classList.remove('open');row.dataset.ppForce='';sel.classList.remove('need');return;}
+    row.dataset.ppForce='1';purposeBar(row);
+}
+function purposeBar(row){
+    const sel=row.querySelector('.purpose-sel'),bar=row.querySelector('.pp-bar');
+    if(!sel||!bar)return;
+    row.dataset.ppDone='1';row.dataset.ppStage='';
     bar.innerHTML='';
     const t=document.createElement('div');t.className='pp-t';t.textContent='今回の目的を選んでください';bar.appendChild(t);
     getPurposes().forEach(p=>{
-        const b=document.createElement('button');b.className='pp-chip';b.textContent=p;
+        const b=document.createElement('button');b.className='pp-chip'+(sel.value===p?' pp-on':'');b.textContent=p;
         b.onclick=()=>{sel.value=p;purposeTint(sel);sel.classList.remove('need');saveData();flash(sel);afterPurpose(row);};
         bar.appendChild(b);
     });
@@ -1750,6 +1801,7 @@ function ppSync(){
         const sel=row.querySelector('.purpose-sel'),bar=row.querySelector('.pp-bar');
         const ta=row.querySelector('.point-input'),fac=row.querySelector('.fac-input');
         if(!sel||!bar||!ta||!fac)return;
+        if(row.dataset.ppForce==='1')return;
         if(isPrefixOnly(ta.value)||!fac.value.trim()){row.dataset.ppDone='';row.dataset.ppStage='';bar.classList.remove('open');sel.classList.remove('need');}
         else if(sel.value&&row.dataset.ppStage!=='time'){bar.classList.remove('open');sel.classList.remove('need');}
     });
@@ -1828,7 +1880,7 @@ function townModeChanged(){
 function timeOn(row){const id=(row&&row.dataset.pointId)||'';return townOn()&&id!=='start'&&id!=='end';}
 function afterPurpose(row){
     if(timeOn(row)){row.dataset.ppStage='time';tmStage(row);}
-    else{row.dataset.ppStage='';const bar=row.querySelector('.pp-bar');if(bar)bar.classList.remove('open');const s=row.querySelector('.purpose-sel');if(s)s.classList.remove('need');}
+    else{row.dataset.ppStage='';row.dataset.ppForce='';const bar=row.querySelector('.pp-bar');if(bar)bar.classList.remove('open');const s=row.querySelector('.purpose-sel');if(s)s.classList.remove('need');}
 }
 
 // ===== 号室 =====
@@ -1929,7 +1981,7 @@ async function showFacHighlights(pts){
 }
 
 // ===== 次の地点 =====
-var nextRow=null,nbT=null;
+var nextRow=null,nbT=null,nbLast=null,nbBack=null,nbApps=false;
 function ptRows(){return[...document.querySelectorAll('#all-points .sort-item')].filter(r=>/^wp-/.test(r.dataset.pointId||'')&&r.querySelector('.point-input').value.trim()&&!isPrefixOnly(r.querySelector('.point-input').value));}
 function rowLetter(r){const m=(r.querySelector('.input-label').textContent||'').match(/地点(.)/);return m?m[1]:'';}
 function nextCur(){const un=ptRows().filter(r=>r.dataset.done!=='1');if(!un.length)return{un,cur:null};return{un,cur:(nextRow&&un.includes(nextRow))?nextRow:un[0]};}
@@ -1938,7 +1990,18 @@ function nbToggle(){const el=document.getElementById('next-bar');if(el)el.classL
 function nbAnother(){const{un,cur}=nextCur();if(un.length<2){showToast('ほかに未完了の地点はありません');return;}nextRow=un[(un.indexOf(cur)+1)%un.length];nextBarUpdate();}
 function nbDone(){const{cur}=nextCur();if(!cur)return;nextRow=null;const b=cur.querySelector('.mb-done');if(b)toggleDone(b);}
 function nbMeasure(){gpsGet(g=>{if(!g)showToast('現在地を取得できませんでした');nextBarUpdate();},6000);}
-function nbGo(){
+function nbAppsToggle(){nbApps=!nbApps;nextBarUpdate();}
+function nbPick(k){nbApps=false;nbGo(k);nextBarUpdate();}
+function nbLoc(cur){const addr=cur.querySelector('.point-input').value.trim();const pt=(routePts||[]).find(x=>x.addr===addr);return pt?llo(pt.loc):null;}
+function nbZoom(){
+    if(typeof map==='undefined'||!map)return;
+    if(nbBack){try{map.setZoom(nbBack.zoom);map.panTo(nbBack.center);}catch(e){}nbBack=null;nextBarUpdate();return;}
+    const{cur}=nextCur();if(!cur)return;const loc=nbLoc(cur);
+    if(!loc){showToast('この地点の位置がまだ分かりません（先にルートを表示してください）');return;}
+    const c=map.getCenter();nbBack={center:c?{lat:c.lat(),lng:c.lng()}:loc,zoom:map.getZoom()};
+    zoomToPt(loc.lat,loc.lng);nextBarUpdate();
+}
+function nbGo(app){
     const{cur}=nextCur();if(!cur)return;
     const addr=cur.querySelector('.point-input').value.trim();
     const pt=(routePts||[]).find(x=>x.addr===addr),loc=pt?llo(pt.loc):null;
@@ -1946,7 +2009,8 @@ function nbGo(){
     const run=g=>{
         const old=lastNav;
         lastNav={vals:[g?g.lat.toFixed(6)+','+g.lng.toFixed(6):'',addr],labels:['現','次'],mm,locs:[g?{lat:g.lat,lng:g.lng}:null,loc]};
-        try{launchNav({a:0,b:1});}finally{lastNav=old;}
+        const oldApp=navApp;if(app&&NAV_APPS[app])navApp=app;
+        try{launchNav({a:0,b:1});}finally{lastNav=old;navApp=oldApp;}
     };
     const g=gpsFresh();
     if(g)run(g);else gpsGet(g2=>{if(!g2)showToast('現在地を取得できなかったため、目的地だけで開きます');run(g2);},6000);
@@ -1959,7 +2023,7 @@ function nextBarUpdate(){
     const pct=Math.round(done*100/total);
     const head='<div class="nb-head" onclick="nbToggle()"><span>▶ 次の地点</span><span class="nb-cnt">完了 '+done+'/'+total+'</span></div><div class="nb-prog"><i style="width:'+pct+'%"></i></div>';
     const{un,cur}=nextCur();
-    if(!cur){el.innerHTML=head+'<div class="nb-body"><div style="padding:6px 0;font-weight:bold;color:#27ae60">全地点が完了しました</div></div>';return;}
+    if(!cur){nbLast=null;nbBack=null;nbApps=false;el.innerHTML=head+'<div class="nb-body"><div style="padding:6px 0;font-weight:bold;color:#27ae60">全地点が完了しました</div></div>';return;}
     const ta=cur.querySelector('.point-input'),fac=cur.querySelector('.fac-input'),sel=cur.querySelector('.purpose-sel');
     const addr=ta.value.trim(),pu=sel?sel.value:'',tm=timeOn(cur)?(cur.dataset.tm||''):'';
     const col=pu?purposeColor(pu):'#7f8c8d';
@@ -1967,11 +2031,12 @@ function nextBarUpdate(){
     let dist='';
     if(g&&loc){const d=distLL(g,loc),mm=(document.getElementById('travel-mode')||{}).value||'DRIVING',sp={DRIVING:420,WALKING:80,BICYCLING:200,TRANSIT:250}[mm]||420;dist='直線 '+fmtD(d)+'・目安 約'+Math.max(1,Math.round(d/sp))+'分';}
     const rm=(roomOn()&&cur.dataset.rm)?cur.dataset.rm:'';
+    if(cur!==nbLast){nbLast=cur;nbBack=null;nbApps=false;if(loc&&typeof map!=='undefined'&&map&&map.panTo){try{map.panTo(loc);}catch(e){}}}
     const body='<div class="nb-body"><div class="nb-main"><div class="nb-let" style="background:'+col+'">'+esc(rowLetter(cur))+'</div><div class="nb-txt">'
         +(pu?'<span class="nb-bd" style="background:'+col+'">'+esc(pu)+'</span>':'')+(tm?'<span class="nb-bd" style="background:#16a085">'+esc(tm)+'</span>':'')
         +'<div>'+esc(addr)+'</div>'+((fac.value.trim()||rm)?'<div class="nb-fac">'+esc(fac.value.trim())+(rm?' <b>'+esc(rm)+'</b>':'')+'</div>':'')
-        +'<div class="nb-dist">'+(dist?esc(dist):'<a href="#" onclick="nbMeasure();return false" style="color:#1a73e8">現在地からの距離を測る</a>')+'</div></div></div>'
-        +'<div class="nb-btns"><button class="nb-go" onclick="nbGo()">ここへ案内</button><button class="nb-ok" onclick="nbDone()">完了にして次へ</button>'+(un.length>1?'<button class="nb-alt" onclick="nbAnother()">別の地点</button>':'')+'</div></div>';
+        +'<div class="nb-dist">'+(dist?esc(dist):'<a href="#" onclick="nbMeasure();return false" style="color:#1a73e8">現在地からの距離を測る</a>')+'</div></div><button class="nb-zoom'+(nbBack?' back':'')+'" onclick="nbZoom()">'+(nbBack?'戻る':'ズーム')+'</button></div>'
+        +'<div class="nb-btns"><button class="nb-go" onclick="nbAppsToggle()">ここへ案内</button><button class="nb-ok" onclick="nbDone()">完了にして次へ</button>'+(un.length>1?'<button class="nb-alt" onclick="nbAnother()">別の地点</button>':'')+'</div>'+(nbApps?'<div class="nb-apps"><div class="t">開くアプリを選んでください</div>'+Object.keys(NAV_APPS).map(k=>'<div onclick="nbPick(\''+k+'\')">'+NAV_APPS[k]+(k===navApp?'（いつもの）':'')+'</div>').join('')+'</div>':'')+'</div>';
     el.innerHTML=head+body;
 }
 
@@ -1987,7 +2052,7 @@ function statsText(){
     let t=(n.getMonth()+1)+'/'+n.getDate()+'（'+w+'）営業日報\n完了 '+d.done+'/'+d.total+'　未完了 '+(d.total-d.done)+'\n';
     const pus=[...new Set(d.info.map(x=>x.pu||'未設定'))];
     if(pus.length)t+='■目的別　'+pus.map(p=>p+' '+d.info.filter(x=>(x.pu||'未設定')===p&&x.done).length+'/'+d.info.filter(x=>(x.pu||'未設定')===p).length).join('　')+'\n';
-    if(townOn()){const tms=['AM','PM1','PM2','9-17'].filter(k=>d.info.some(x=>(x.tm||'')===k));if(tms.length)t+='■時間帯別　'+tms.map(k=>k+' '+d.info.filter(x=>x.tm===k&&x.done).length+'/'+d.info.filter(x=>x.tm===k).length).join('　')+'\n';}
+    if(townOn()){const tms=['AM','PM1','PM2','9-17','指定'].filter(k=>d.info.some(x=>tmKey(x.tm)===k));if(tms.length)t+='■時間帯別　'+tms.map(k=>(k==='指定'?'時間指定':k)+' '+d.info.filter(x=>tmKey(x.tm)===k&&x.done).length+'/'+d.info.filter(x=>tmKey(x.tm)===k).length).join('　')+'\n';}
     t+='■訪問先\n';
     d.info.forEach(x=>{t+=(x.done?'✔':'・')+x.letter+' '+(x.pu?x.pu+' ':'')+((townOn()&&x.tm)?x.tm+' ':'')+x.addr+(x.fac?' '+x.fac:'')+((roomOn()&&x.rm)?' '+x.rm:'')+'\n';});
     return t.replace(/\n$/,'');
@@ -2001,7 +2066,7 @@ function statsUpdate(){
     const pus=[...new Set(d.info.map(x=>x.pu||'未設定'))];
     let h='<div class="st-grid"><div>完了<br><b>'+d.done+'</b> / '+d.total+'</div><div>未完了<br><b>'+(d.total-d.done)+'</b></div></div>';
     h+='<div class="st-sec">目的別（完了/全体）</div><div class="st-chips">'+pus.map(p=>'<span>'+esc(p)+' '+d.info.filter(x=>(x.pu||'未設定')===p&&x.done).length+'/'+d.info.filter(x=>(x.pu||'未設定')===p).length+'</span>').join('')+'</div>';
-    if(townOn())h+='<div class="st-sec">時間帯別（完了/全体）</div><div class="st-chips">'+['AM','PM1','PM2','9-17'].map(k=>'<span>'+k+' '+d.info.filter(x=>x.tm===k&&x.done).length+'/'+d.info.filter(x=>x.tm===k).length+'</span>').join('')+'</div>';
+    if(townOn())h+='<div class="st-sec">時間帯別（完了/全体）</div><div class="st-chips">'+['AM','PM1','PM2','9-17','指定'].map(k=>'<span>'+(k==='指定'?'時間指定':k)+' '+d.info.filter(x=>tmKey(x.tm)===k&&x.done).length+'/'+d.info.filter(x=>tmKey(x.tm)===k).length+'</span>').join('')+'</div>';
     h+='<div class="st-sec">日報（コピーして使えます）</div><textarea class="st-txt" id="st-txt" readonly></textarea><div class="st-btns"><button style="background:#2980b9" onclick="statsCopy()">日報をコピー</button><button style="background:#c0392b" onclick="statsReset()">今日の分をリセット</button></div>';
     b.innerHTML=h;document.getElementById('st-txt').value=statsText();
 }
@@ -2206,7 +2271,7 @@ function clearMapObjs(){
 }
 async function calcRoute(opts){
     opts=opts||{};const excl=!!opts.excludeDone,restore=!!opts.restore;
-    clearMapObjs();lastNav=null;{const f=document.getElementById('gm-fab');if(f)f.classList.remove('show');gmPopClose();}
+    clearMapObjs();lastNav=null;nbLast=null;nbBack=null;{const f=document.getElementById('gm-fab');if(f)f.classList.remove('show');gmPopClose();}
     const rd=getCurrentRouteData();const start=rd.start,end=rd.end;
     // 空の経由地を除外（目的・施設名も同じ位置のものだけ残す）
     const wpIdx=[];rd.waypoints.forEach((v,i)=>{if(v&&!isPrefixOnly(v)&&!(excl&&rd.wpD[i]))wpIdx.push(i);});
